@@ -775,15 +775,25 @@ function makeBike(jacket,body,police){
     b.add('box',.07,.04,.5,0,2.625,-.12,0xffffff);
   },shiny));
   const limb=(x,y,z,fn)=>{const g=new THREE.Group();g.position.set(x,y,z);g.add(mesh(fn,shiny));torso.add(g);return g};
-  const arm=s=>limb(s*.38,1.92,0,b=>{bone(b,[0,0,0],[s*.14,-.36,-.26],.21,jacket);bone(b,[s*.14,-.36,-.26],[s*.17,-.52,-.68],.16,jacket);b.add('sph',.19,.17,.2,s*.17,-.52,-.7,0x1a1a1a)});
-  const leg=s=>limb(s*.22,1.32,.4,b=>{bone(b,[0,0,0],[s*.16,-.12,-.58],.27,pants);bone(b,[s*.16,-.12,-.58],[s*.18,-.72,-.38],.2,pants);b.add('sph',.22,.2,.44,s*.18,-.78,-.44,0x111111)});
+  const joint=(parent,x,y,z,fn)=>{const g=new THREE.Group();g.position.set(x,y,z);g.add(mesh(fn,shiny));parent.add(g);return g};
+  const arm=s=>{
+    const a=limb(s*.38,1.92,0,b=>bone(b,[0,0,0],[s*.14,-.36,-.26],.21,jacket));
+    a.userData.low=joint(a,s*.14,-.36,-.26,b=>{bone(b,[0,0,0],[s*.03,-.16,-.42],.16,jacket);b.add('sph',.19,.17,.2,s*.03,-.16,-.44,0x1a1a1a)});
+    return a;
+  };
+  const leg=s=>{
+    const l=limb(s*.22,1.32,.4,b=>bone(b,[0,0,0],[s*.16,-.12,-.58],.27,pants));
+    l.userData.low=joint(l,s*.16,-.12,-.58,b=>{bone(b,[0,0,0],[s*.02,-.6,.2],.2,pants);b.add('sph',.22,.2,.44,s*.02,-.66,.14,0x111111)});
+    return l;
+  };
   const armL=arm(-1),armR=arm(1),legL=leg(-1),legR=leg(1);
-  const held=(a,s)=>{const m=new THREE.Mesh(weaponGeo('club'),shiny);m.position.set(s*.17,-.52,-.7);m.visible=false;a.add(m);return m};
+  const held=(a,s)=>{const m=new THREE.Mesh(weaponGeo('club'),shiny);m.position.set(s*.03,-.16,-.44);m.visible=false;a.userData.low.add(m);return m};
   const club=held(armR,1),clubL=held(armL,-1);
+  rider.rotation.order='YXZ';lean.rotation.order='YXZ';
   let siren=null;
   if(police){siren=new THREE.Mesh(new THREE.BoxGeometry(.4,.2,.2),new THREE.MeshBasicMaterial({color:0x2266ff}));siren.position.set(0,1.35,1.2);frame.add(siren)}
   scene.add(root);
-  return{root,lean,pitch,wheels,flame,rider,armL,armR,legL,legR,club,clubL,siren};
+  return{root,lean,pitch,wheels,flame,seat:rider.parent,rider,armL,armR,legL,legR,club,clubL,siren};
 }
 
 /* ---------- effects ---------- */
@@ -992,7 +1002,7 @@ const RIVALS=[
  {name:'Chooty Akka',jacket:0xe91e63,body:0xe91e63,max:52.5,aggro:.5,thrower:true},
  {name:'Gunda Gamini',jacket:0x795548,body:0xff6f00,max:50,aggro:.95,weapon:'club'}
 ];
-function clearRiders(){nuts.forEach(n=>scene.remove(n.m));nuts=[];bubbles.forEach(b=>scene.remove(b.sp));bubbles.length=0;sparks.forEach(p=>p.t=0);slow=0;riders.forEach(r=>scene.remove(r.m.root));riders=[];police=null;me=null}
+function clearRiders(){clearCrashFx();nuts.forEach(n=>scene.remove(n.m));nuts=[];bubbles.forEach(b=>scene.remove(b.sp));bubbles.length=0;sparks.forEach(p=>p.t=0);slow=0;riders.forEach(r=>scene.remove(r.m.root));riders=[];police=null;me=null}
 
 const SEATS=['p1','p2','p3','p4'];
 const LOOK={p1:{jacket:0xe8362d,body:0xffb300,css:'#ffb300'},p2:{jacket:0x1e88e5,body:0x00e5ff,css:'#00e5ff'},
@@ -1073,10 +1083,12 @@ function damage(r,d,push){
   r.hp-=d;r.knock+=push;
   if(r.hp<=0)crash(r);
 }
-function crash(r){
+const CT=3; /* seconds from impact to back in the saddle */
+function crash(r,kind='hit'){
   if(r.crash>0||r.safe>0)return;
-  r.crash=2.4;r.hp=0;r.weapon='';r.actT=0;r.boost=false;burst(r.s,r.x,.8,24,r.v);
-  if(r===me){shake=1;slow=.9;thud(true);tone(180,.7,'sawtooth',.25,30);flash('අයියෝ! CRASH')}
+  r.crash=CT;r.kind=kind;r.hp=0;r.weapon='';r.actT=0;r.boost=false;burst(r.s,r.x,.8,24,r.v);
+  r.v=kind==='wall'?Math.min(r.v*.2,10):kind==='cow'?Math.min(r.v*.35,16):Math.min(r.v,40);
+  if(r===me){shake=1;slow=.9;thud(true);tone(180,.7,'sawtooth',.25,30);flash('අයියෝ! CRASH');if(kind==='cow')horn('cow')}
 }
 
 /* ---------- taunts ---------- */
@@ -1169,8 +1181,9 @@ function updateCommon(r,dt){
   if(r.crash>0||r.safe>0||r.fin)return;
   for(const v of traffic){
     if(Math.abs(v.s-r.s)<v.l/2+1&&Math.abs(v.x-r.x)<v.w/2+.45){
-      if(Math.abs(r.v-v.v)>16){crash(r)}
-      else{r.knock=r.x<v.x?-7:7;r.v*=.85;if(r===me){r.hp-=8;shake=.5;tone(90,.2);if(r.hp<=0)crash(r)}}
+      const kind=v.type==='cow'?'cow':'wall',side=r.x<v.x?-1:1;
+      if(Math.abs(r.v-v.v)>16){r.knock=side*(kind==='cow'?5:14);crash(r,kind)}
+      else{r.knock=side*7;r.v*=.85;if(r===me){r.hp-=8;shake=.5;tone(90,.2);if(r.hp<=0)crash(r,kind)}}
       break;
     }
   }
@@ -1231,7 +1244,143 @@ function update(dt){
 let tick=0;
 
 /* ---------- drawing ---------- */
-let camS=-8,camX=0;
+let camS=-8,camX=0,camBack=0;
+
+/* ---------- crash animation ---------- */
+const mix=(a,b,k)=>a+(b-a)*k,ease=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
+/* poses: [shoulder x, shoulder z, elbow x, hip x, hip z, knee x] */
+const SIT=[0,0,0,0,0,0],STAND=[-1.2,.12,-.57,-1.93,0,1.68],SPRAWL=[.9,1.5,-.4,-1.1,.55,.7];
+const poseMix=(a,b,k)=>a.map((v,i)=>mix(v,b[i],k));
+function setLimbs(m,L,R){
+  for(const [a,l,s,q] of [[m.armL,m.legL,-1,L],[m.armR,m.legR,1,R]]){
+    a.rotation.set(q[0],0,s*q[1]);a.userData.low.rotation.x=q[2];
+    l.rotation.set(q[3],0,s*q[4]);l.userData.low.rotation.x=q[5];
+  }
+}
+const flail=(t,p)=>[Math.sin(t*17+p)*1.7,.9+Math.sin(t*11+p*2)*.8,Math.sin(t*23+p)*1.1,-.7+Math.sin(t*14+p*3)*1.1,.3+Math.sin(t*9+p)*.4,.8+Math.sin(t*19+p*2)*.9];
+const skids=[],skidGeo=new THREE.PlaneGeometry(.24,1.7),skidMat=new THREE.MeshBasicMaterial({color:0x08080a,transparent:true,opacity:.55,depthWrite:false});
+let skidI=0;
+function skid(s,x){
+  let k=skids[skidI%90];
+  if(!k){k=new THREE.Mesh(skidGeo,skidMat);scene.add(k);skids.push(k)}
+  skidI++;k.visible=true;place(k,s,x,.05);k.rotation.x-=Math.PI/2;
+}
+const wv=new THREE.Vector3();
+/* a point on the road, expressed relative to this rider's bike */
+const local=(m,s,x,y)=>m.root.worldToLocal(wv.set(cx(s)+x,cy(s)+y,-s));
+function crashPose(r,time){
+  const m=r.m,t=CT-r.crash,kind=r.kind||'hit';
+  if(!r.fx){
+    r.fx={s:r.s,x:r.x,v:r.v,side:r.x>0?-1:1,mark:r.s,last:-1};
+    m.root.add(m.rider); /* rider leaves the bike */
+    if(me&&Math.abs(r.s-me.s)<70){
+      crowd(r.s+(kind==='wall'?7:kind==='cow'?15:24),r.x<0?-1:1,r===me);
+      if(ac&&!muted)hiss(ac.currentTime,kind==='hit'?1.4:.7,2600,r===me?.3:.12);
+    }
+  }
+  const f=r.fx,wob=kind==='hit'?.35:0;
+
+  /* the bike: falls, spins and slides in a shower of sparks, then is picked up */
+  const up=ease((t-2.55)/.35),spin=1-Math.pow(1-clamp((t-wob)/1.3,0,1),2);
+  if(t<wob){m.lean.rotation.set(0,0,Math.sin(t*34)*(.2+t*1.6));m.lean.position.y=0}
+  else{
+    const turn=kind==='hit'?Math.PI*2*spin:f.side*spin*(kind==='cow'?1.9:1.1)*(1-up);
+    const hop=kind==='wall'?Math.sin(clamp(t/.45,0,1)*Math.PI)*1.3:0;
+    m.lean.rotation.set(hop*.7,turn,mix(Math.min(1.45,(t-wob)*7),0,up));m.lean.position.y=.15*(1-up)+hop;
+    if(r.v>3&&t<1.8){
+      if(Math.random()<.8)burst(r.s,r.x,.15,3,r.v);
+      if(r.s-f.mark>1.1){f.mark=r.s;skid(r.s,r.x+Math.sin(turn)*.5)}
+    }
+  }
+
+  /* the rider */
+  const q=m.rider;
+  if(t<wob){q.position.set(0,1.6,0);q.rotation.set(0,0,Math.sin(t*34+.6)*.45);setLimbs(m,flail(t*.5,0),flail(t*.5,2));return}
+  if(f.js===undefined)f.js=r.s-f.s;
+  const air=kind==='hit'?1.05:1.3,k=clamp((t-wob)/air,0,1),out=1-(1-k)*(1-k);
+  const endS=f.s+(kind==='wall'?-1:kind==='cow'?11:Math.max(f.js+2,f.v*f.v/56-1.5)),endX=clamp(f.x+f.side*(kind==='hit'?1.8:1.4),-HALF-1,HALF+1);
+  let rs=mix(f.s+(kind==='hit'?f.js:0),endS,kind==='hit'?out:k),rx=mix(f.x,endX,out),
+      y=.35,rotX=Math.PI/2,rotY=0,L=SPRAWL,R=SPRAWL;
+  if(k<1){
+    const high=kind==='wall'?3.2:kind==='cow'?4.8:.5;
+    y=mix(1.6,.35,k)+Math.sin(k*Math.PI)*high;
+    if(kind==='wall')rotX=k*(Math.PI*2.5);              /* flung backwards */
+    else if(kind==='cow')rotX=-k*(Math.PI*3.5);         /* over the cow's back */
+    else{rotX=ease(k*3)*Math.PI/2;rotY=k*Math.PI*2}     /* slides along on his back */
+    const settle=ease((k-.75)*4);
+    L=poseMix(flail(t,0),SPRAWL,settle);R=poseMix(flail(t,2.4),SPRAWL,settle);
+  }
+  /* get up, shake a fist, run back and hop on */
+  const upright=.57,rise=ease((t-1.45)/.3);
+  if(t>1.45){
+    y=mix(.35,1.62,rise);rotX=mix(Math.PI/2,upright,rise);
+    L=poseMix(SPRAWL,STAND,rise);R=L.slice();
+    const fist=ease((t-1.7)/.12)*(1-ease((t-2.02)/.1));
+    R=poseMix(R,[1.9+Math.sin(t*34)*.35,.35,.9,STAND[3],0,STAND[5]],fist);
+  }
+  let run=clamp((t-2.08)/.67,0,1);
+  const mount=ease((t-2.75)/.25);
+  if(run>0){
+    rs=mix(endS,r.s,run);rx=mix(endX,r.x+f.side*.9,run);
+    const step=t*19,stride=1-ease((run-.85)/.15);
+    const side=ph=>[STAND[0]+Math.sin(ph+Math.PI)*.9*stride,.15,STAND[2]+.9*stride,STAND[3]+Math.sin(ph)*.85*stride,0,STAND[5]-Math.max(0,Math.cos(ph))*1.3*stride];
+    L=side(step);R=side(step+Math.PI);
+    rotX=upright-.3*stride;y=1.62+Math.abs(Math.sin(step))*.14*stride;
+  }
+  const pos=local(m,rs,rx,y);q.position.copy(pos);
+  if(run>0&&run<1){const dx=pos.x,dz=pos.z;rotY=Math.atan2(dx,dz)}  /* face the bike */
+  if(mount>0){
+    q.position.set(mix(q.position.x,0,mount),mix(q.position.y,1.6,mount)+Math.sin(mount*Math.PI)*.5,mix(q.position.z,0,mount));
+    rotX=mix(upright,0,mount);rotY=0;L=poseMix(L,SIT,mount);R=poseMix(R,SIT,mount);
+  }
+  q.rotation.set(rotX,rotY,0);setLimbs(m,L,R);
+  if(f.last<1.72&&t>=1.72&&me&&Math.abs(r.s-me.s)<40){const w=TAUNTS[0];shout({s:rs,x:rx},w);bubbles[bubbles.length-1].sp.scale.set(1.9,.72,1);if(r===me)grunt(w,true)}
+  if(k>=1&&f.last<wob+air&&me&&Math.abs(r.s-me.s)<60){burst(rs,rx,.2,10,0);if(r===me)thud(false)}
+  f.last=t;
+}
+function remount(r){
+  const m=r.m;r.fx=null;m.seat.add(m.rider);
+  m.rider.position.set(0,1.6,0);m.rider.rotation.set(0,0,0);setLimbs(m,SIT,SIT);
+}
+
+/* ---------- onlookers who run out and shout ---------- */
+const folk=[];
+let folkI=0;
+function makeFolk(i){
+  const g=new THREE.Group(),shirt=[0xe8362d,0x2e9e4f,0xffb300,0x2266cc,0xffffff,0x8e44ad][i%6],skin=0xb57b52;
+  const mesh=fn=>{const b=Builder();fn(b);return new THREE.Mesh(b.geo(),lit)};
+  g.add(mesh(b=>{
+    b.add('rcyl',.52,.95,.42,0,.52,0,i%2?0x1f4e79:0x7a2f2f);   /* sarong */
+    b.add('sph',.62,.85,.44,0,1.32,0,shirt);
+    b.add('sph',.4,.44,.4,0,1.93,0,skin);b.add('sph',.43,.24,.43,0,2.08,.02,0x111111);
+    b.add('box',.12,.05,.02,0,1.84,-.2,0x3a0d0d);
+  }));
+  const arms=[-1,1].map(s=>{
+    const a=mesh(b=>{b.add('box',.13,.62,.13,0,-.3,0,shirt);b.add('sph',.17,.17,.17,0,-.66,0,skin)});
+    a.position.set(s*.36,1.55,0);g.add(a);return a;
+  });
+  scene.add(g);
+  return{g,arms,t:0};
+}
+function crowd(s,side,loud){
+  for(let i=0;i<3;i++){
+    const n=folkI++%6,p=folk[n]||(folk[n]=makeFolk(n));
+    Object.assign(p,{t:4.2,age:-i*.08,s:s+i*1.7-1.7,side,stop:HALF+1.1+(i%2)*.9,said:false,say:i===1?'අම්මෝ!':i===0&&loud?'අයියෝ!':''});
+  }
+}
+function updateFolk(dt){
+  for(const p of folk){
+    if(p.t<=0){p.g.visible=false;continue}
+    p.t-=dt;p.age+=dt;
+    const come=ease(p.age/.55),x=p.side*mix(p.stop+4,p.stop,come);
+    const jump=come<1?Math.abs(Math.sin(p.age*16))*.15:Math.abs(Math.sin(p.age*8))*.55*(p.age<2.2?1:0);
+    p.g.visible=p.age>0;
+    place(p.g,p.s,x,jump);p.g.rotation.y+=p.side*Math.PI/2; /* face the road */
+    p.arms[0].rotation.z=-(2.5+Math.sin(p.age*13)*.4)*come;p.arms[1].rotation.z=(2.5+Math.sin(p.age*13+1)*.4)*come;
+    if(!p.said&&p.say&&p.age>.35){p.said=true;shout({s:p.s,x},p.say);if(p.say==='අම්මෝ!')grunt(p.say,false)}
+  }
+}
+function clearCrashFx(){for(const k of skids)k.visible=false;for(const p of folk){p.t=0;p.g.visible=false}}
 function drawRider(r,dt,time){
   const m=r.m;
   place(m.root,r.s,r.x);
@@ -1239,18 +1388,14 @@ function drawRider(r,dt,time){
   if(r.crash<=0&&Math.abs(r.x)>HALF-.3&&r.v>6&&Math.random()<dt*26)puff(r);
   m.pitch.rotation.x+=((r.boost&&r.crash<=0?.38:0)-m.pitch.rotation.x)*Math.min(1,dt*7);
   m.flame.visible=r.boost&&r.crash<=0;if(m.flame.visible)m.flame.scale.set(1,.7+Math.random()*.8,1);
-  if(r.crash>0){
-    const t=2.4-r.crash; /* rider cartwheels down the road, bike slides */
-    m.lean.rotation.z=Math.min(1.45,t*6);m.lean.position.y=.15;
-    m.rider.position.set(Math.min(t*3,2.6),1.6+Math.abs(Math.sin(t*4.6))*Math.max(0,3.6-t*2.4)-Math.min(1.2,t*1.4),-Math.min(t*7,8));
-    const roll=Math.min(t,1.5);m.rider.rotation.set(-roll*10-(t>1.5?.4:0),0,Math.sin(roll*5)*.8);
-    if(t<1.2&&Math.random()<.7)burst(r.s,r.x,.15,2,r.v);
-  }else{
-    m.lean.position.y=0;m.lean.rotation.z=-r.lean;m.rider.position.set(0,1.6,0);m.rider.rotation.set(0,0,0);
+  if(r.crash>0)crashPose(r,time);
+  else{
+    if(r.fx)remount(r);
+    m.lean.position.y=0;m.lean.rotation.set(0,0,-r.lean);
   }
   m.root.visible=!r.gone&&!(r.safe>0&&Math.floor(time*10)&1);
   const k=r.actT>0?Math.sin(clamp(1-r.actT/.35,0,1)*Math.PI):0,sd=r.actSide;
-  for(const [a,l,s] of [[m.armL,m.legL,-1],[m.armR,m.legR,1]]){
+  if(r.crash<=0)for(const [a,l,s] of [[m.armL,m.legL,-1],[m.armR,m.legR,1]]){
     const on=sd===s;
     a.rotation.z=on&&r.act==='punch'?s*1.8*k:0;a.rotation.x=on&&r.act==='punch'?.6*k:0;
     l.rotation.z=on&&r.act==='kick'?s*1.35*k:0;
@@ -1264,13 +1409,14 @@ function draw(dt,time){
   if(me){
     for(const r of riders)drawRider(r,dt,time);
     if(police)drawRider(police,dt,time);
-    camS=me.s-7.2;camX+=(me.x*.8-camX)*Math.min(1,dt*7);
+    camBack+=((me.crash>.4?4:0)-camBack)*Math.min(1,dt*4); /* step back to watch a crash */
+    camS=me.s-7.2-camBack;camX+=(me.x*.8-camX)*Math.min(1,dt*7);
   }else{camS+=dt*14;if(camS>T.len-200)camS=0;camX=0}
-  updateFx(dt);
+  updateFx(dt);updateFolk(dt);
   const fov=(camera.aspect<1?88:68)-(slow>0?14:0)+(me&&me.boost?9:0);
   if(Math.abs(camera.fov-fov)>.3){camera.fov+=(fov-camera.fov)*Math.min(1,dt*8);camera.updateProjectionMatrix()}
   const sh=shake>0?shake:0;shake=Math.max(0,shake-dt*1.8);
-  camera.position.set(cx(camS)+camX+(Math.random()-.5)*sh,cy(camS)+4.1+(Math.random()-.5)*sh,-camS);
+  camera.position.set(cx(camS)+camX+(Math.random()-.5)*sh,cy(camS)+4.1+camBack*.25+(Math.random()-.5)*sh,-camS);
   camera.lookAt(cx(camS+22)+camX*.7,cy(camS+22)+1.4,-(camS+22));
   for(const c of chunks)c.g.visible=c.s+CH>camS-10&&c.s<camS+380;
   for(const v of traffic){
@@ -1456,11 +1602,11 @@ function hostStart(){
   startRace({mode:'online',track:trackIdx,seed:sd,grid,ai});
 }
 
-const pack=r=>[+r.s.toFixed(1),+r.x.toFixed(2),+r.v.toFixed(1),Math.round(r.hp),+r.lean.toFixed(2),+r.crash.toFixed(1),r.weapon,+r.fin.toFixed(2),r.act,r.actSide,r.seq||0,r.boost?1:0];
+const pack=r=>[+r.s.toFixed(1),+r.x.toFixed(2),+r.v.toFixed(1),Math.round(r.hp),+r.lean.toFixed(2),+r.crash.toFixed(1),r.weapon,+r.fin.toFixed(2),r.act,r.actSide,r.seq||0,r.boost?1:0,r.kind||'hit'];
 function unpack(o,a){
   o.seen=performance.now();o.gone=false;
   o.v=+a[2]||0;o.ts=(+a[0]||0)+o.v*.08;o.tx=+a[1]||0;o.hp=+a[3]||0;o.lean=+a[4]||0;
-  const cr=+a[5]||0;if(cr>0&&o.crash<=0)o.crash=cr;if(cr<=0)o.crash=0;
+  const cr=Math.min(CT,+a[5]||0);o.kind=a[12]==='wall'||a[12]==='cow'?a[12]:'hit';if(cr>0&&o.crash<=0)o.crash=cr;if(cr<=0)o.crash=0;
   o.weapon=WEAPONS.hasOwnProperty(a[6])?a[6]:'';o.fin=+a[7]||0;
   if(a[10]!==o.q){o.q=a[10];o.act=a[8];o.actSide=a[9];o.actT=.32}
   o.boost=!!a[11];
@@ -1557,7 +1703,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__mp={net,sendHit,taunt,attack,throwNut,crash,get police(){return police},get me(){return me},get state(){return state},get riders(){return riders},keys};
+window.__mp={net,sendHit,taunt,attack,throwNut,crash,clearCrashFx,get police(){return police},get me(){return me},get state(){return state},get riders(){return riders},keys};
 })();
 </script>
 </body>
