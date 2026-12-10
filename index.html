@@ -102,11 +102,13 @@ Realtime Database rules to publish in the Firebase console:
 -->
 <script>
 const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",
-  projectId: "",
-  appId: ""
+  apiKey: "AIzaSyBYVeOoDHRgna0Vuo_dK1vcLO64mLnVFZ4",
+  authDomain: "maru-para.firebaseapp.com",
+  databaseURL: "https://maru-para-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "maru-para",
+  storageBucket: "maru-para.firebasestorage.app",
+  messagingSenderId: "254085938140",
+  appId: "1:254085938140:web:27a073e0e50b4896b4ad19"
 };
 </script>
 
@@ -859,9 +861,8 @@ function syncOnline(dt){
   const o=riders[1];if(!o)return;
   const d=net.latest,st=d&&d.st;
   if(st&&st.go===net.go){
-    o.seen=performance.now();
     const age=st.v*.08;
-    if(st!==o.last){o.last=st;o.ts=+st.s||0;o.tx=+st.x||0;o.v=+st.v||0;o.ts+=age;
+    if(st!==o.last){o.seen=performance.now();o.last=st;o.ts=+st.s||0;o.tx=+st.x||0;o.v=+st.v||0;o.ts+=age;
       o.hp=+st.hp||0;o.lean=+st.l||0;o.weapon=WEAPONS.hasOwnProperty(st.w)?st.w:'';o.boost=!!st.b;
       const th=st.th;if(th&&th.n>(o.thN||0)){o.thN=th.n;spawnNut(+th.s||0,+th.x||0,clamp(+th.v||0,0,120),o)}o.fin=+st.f||0;
       const cr=+st.c||0;if(cr>0&&o.crash<=0)o.crash=cr;if(cr<=0)o.crash=0;
@@ -898,8 +899,7 @@ async function fbEnter(role,code){
     if(role==='guest'&&!seats.host)return fbFail('No room with that code.');
     if(seats[role])return fbFail(role==='guest'?'That room is full.':'Code already taken. Leave and create again.');
     net.mine=net.db.ref('rooms/'+code+'/'+role);net.theirs=net.db.ref('rooms/'+code+'/'+other);
-    await net.mine.onDisconnect().remove();
-    if(stale())return;
+    net.mine.onDisconnect().remove().catch(()=>{}); /* queued before the write, no need to wait */
     netSend({});
     net.theirs.on('value',v=>onOpp(v.val()),()=>fbFail('Firebase refused the read. Check the database rules.'));
   }catch(e){fbFail('Firebase error. Check FIREBASE_CONFIG and the database rules.')}
