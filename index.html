@@ -241,6 +241,30 @@ input{font:inherit;font-size:22px;font-weight:800;text-align:center;text-transfo
 #roster{grid-template-columns:1fr 1fr;width:min(94vw,440px);font-size:13px}#roster div{padding:6px 9px;min-width:0}#roster span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #roster div,#results div{display:flex;justify-content:space-between;gap:10px;background:#0007;border-radius:8px;padding:7px 12px;border-left:6px solid #555;text-align:left}
 .screen[id=lobby] .code{line-height:1}
+[hidden]{display:none!important}
+#lobby{gap:9px}
+.lbTop{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 18px 12px;border-radius:18px;background:linear-gradient(180deg,#ffffff24,#ffffff08);border:1px solid #ffffff30;width:min(94vw,440px);box-shadow:0 6px 24px #0008}
+.lbTag{font-size:11px;letter-spacing:3px;opacity:.8;font-weight:800}
+.lbBtns{display:flex;gap:8px}
+button.mini{min-width:0;padding:6px 14px;font-size:12px;border-radius:999px;background:#ffffff26;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(94vw,440px)}
+.chips span{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#000a;border:1px solid #ffffff26}
+#roster .seat{align-items:center;justify-content:flex-start;gap:8px;padding:7px 8px;border-left-width:6px;background:#000b;border-radius:12px;min-height:48px}
+#roster .seat.me{box-shadow:inset 0 0 0 2px var(--accent)}
+#roster .seat.empty{background:#ffffff0d;border:2px dashed #ffffff33;border-left:6px solid #555;opacity:.8}
+#roster .seat.empty .n{animation:wait 1.6s ease-in-out infinite}
+@keyframes wait{50%{opacity:.35}}
+.av{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px;color:#111}
+.nm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2;overflow:hidden;font-size:13px}
+.nm small{font-size:10px;letter-spacing:1px;opacity:.75;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kick{flex:none;min-width:0;padding:6px 9px;font-size:11px;border-radius:8px;background:#ffffff26;color:#fff}
+.kick.arm{background:var(--red);animation:racePulse 1s ease-in-out infinite}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(94vw,440px)}
+.ctl button{min-width:0;padding:10px 6px;font-size:13px}
+#lobby #startBtn{width:min(94vw,440px);font-size:22px;font-style:italic;font-weight:900;background:linear-gradient(180deg,#ffd54a,#ff8a00);box-shadow:0 5px 0 #8a2b00}
+#lobby #startBtn:disabled{box-shadow:none}
+#lobby #leaveBtn{min-width:0;width:min(94vw,440px)}
+@media(max-width:380px){#roster{grid-template-columns:1fr}}
 .credit{cursor:pointer;font-size:12px;letter-spacing:2px;opacity:.7;text-align:center}
 .hub{--pad:12px;background:linear-gradient(180deg,rgba(20,8,10,.55),rgba(20,8,10,0) 26%,rgba(20,8,10,0) 45%,rgba(20,8,10,.9) 66%)}
 .hub.on{display:grid;grid-template-columns:minmax(0,420px);grid-template-rows:auto minmax(130px,1fr) auto;grid-template-areas:"head" "stage" "side";justify-content:center;align-content:stretch;align-items:stretch;gap:8px;padding:max(var(--pad),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(var(--pad),env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left))}
@@ -339,7 +363,11 @@ input{font:inherit;font-size:22px;font-weight:800;text-align:center;text-transfo
     <div><span>🧨</span>Firecrackers blast ahead. 🌶️ Chilli powder blinds riders behind</div>
     <div><span>🛵</span>Ramps, wheelies and near misses fill your nitro</div>
     <div><span>🐒</span>Jungle monkeys steal your items. Punch to shake them off</div>
+    <div><span>🚓</span>Cop mode (online): a cop arrests a racer by staying close for 3 seconds. Baton hits speed it up. Siren slows racers. Roadblocks crash them</div>
+    <div><span>🛡️</span>Racers: ride through a green gate to be safe from arrest for 5 seconds</div>
   </div>
+  <div class="sub">PHONE CONTROLS</div>
+  <div class="row" id="ctlRow"><button class="alt" id="padSizeBtn"></button><button class="alt" id="handBtn"></button><button class="alt" id="slideBtn"></button></div>
   <div class="row"><button class="alt" id="howSwap"></button><button id="howDone">GOT IT</button></div>
 </div>
 <div id="online" class="screen">
@@ -352,15 +380,23 @@ input{font:inherit;font-size:22px;font-weight:800;text-align:center;text-transfo
   <button class="alt" id="backBtn">BACK</button>
 </div>
 <div id="lobby" class="screen">
-  <h2>ROOM CODE</h2>
-  <div class="code" id="codeOut">----</div>
+  <div class="lbTop">
+    <div class="lbTag" id="lbTag">ROOM CODE</div>
+    <div class="code" id="codeOut">----</div>
+    <div class="lbBtns"><button class="mini" id="copyBtn">📋 COPY CODE</button><button class="mini" id="shareBtn">🔗 INVITE</button></div>
+  </div>
+  <div class="chips" id="cfg"></div>
   <div id="roster"></div>
   <div class="sub" id="lobbyMsg">Waiting for friends…</div>
-  <button class="alt" id="aiBtn">AI RIDERS: ON</button>
-  <button class="alt" id="teamBtn">TEAMS RED vs BLUE: OFF</button>
-  <button class="alt" id="lapBtn">LAPS: 1</button>
+  <div class="ctl" id="hostCtl">
+    <button class="alt" id="aiBtn">🤖 AI RIDERS: ON</button>
+    <button class="alt" id="teamBtn">🔴🔵 TEAMS: OFF</button>
+    <button class="alt" id="lapBtn">🔁 LAPS: 1</button>
+    <button class="alt" id="lockBtn">🔓 ROOM: OPEN</button>
+    <button class="alt" id="copModeBtn">🚓 COP MODE: OFF</button>
+  </div>
   <button id="startBtn" disabled>START RACE</button>
-  <button class="alt" id="leaveBtn">LEAVE</button>
+  <button class="alt" id="leaveBtn">LEAVE ROOM</button>
 </div>
 <div id="end" class="screen">
   <h2 id="endTitle">FINISH</h2>
@@ -397,7 +433,25 @@ input{font:inherit;font-size:22px;font-weight:800;text-align:center;text-transfo
 #taunts{position:absolute;left:14px;bottom:104px;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(52vw,210px);pointer-events:auto}
 #taunts button{min-width:0;padding:7px 4px;font-size:13px;white-space:nowrap;background:#0007;color:#ffe36b;border:1px solid #fff6;touch-action:none}
 #taunts button:disabled{opacity:.45}
-@media (hover:hover) and (pointer:fine){.pad{display:none!important}#taunts{bottom:24px}}
+@media (hover:hover) and (pointer:fine){.pad{display:none!important}#taunts{bottom:24px}#steerZone{display:none!important}}
+.pad{display:flex;flex-direction:column;gap:1px;line-height:1.05;background:#0007;border:3px solid #fffb;box-shadow:0 3px 10px #0008;transition:transform .06s,background .06s;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.pad::after{content:'';position:absolute;inset:-6px;border-radius:50%}
+.pad b{font-size:1.9em;font-style:normal;line-height:1}
+.pad i{font-style:normal;font-size:.82em;letter-spacing:.5px}
+.pad.down{transform:scale(.92);box-shadow:0 0 18px var(--accent)}
+.pad.hid{display:none!important}
+#bL,#bR{border-color:#fff;background:#0009}
+#bP,#bK{border-color:#ff8a3d}
+#steerZone{position:absolute;display:none;pointer-events:auto;touch-action:none;z-index:0;align-items:flex-end;justify-content:center;padding-bottom:6px}
+#steerZone.on{display:flex}
+#steerZone span{font-size:12px;letter-spacing:2px;opacity:.3;pointer-events:none}
+#steerZone.down{background:linear-gradient(90deg,#ffffff00,#ffffff14,#ffffff00)}
+#copHud{position:absolute;left:50%;top:124px;transform:translateX(-50%);display:none;text-align:center;font-size:14px;white-space:nowrap;z-index:1}
+#copBar{width:150px;height:9px;margin:4px auto 0;background:#0008;border:1px solid #fff6;border-radius:6px;overflow:hidden}
+#copBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd54a,#ff3b30)}
+#sirenFx{position:absolute;inset:0;pointer-events:none;transition:box-shadow .08s}
+#copModeBtn{grid-column:1/-1}
+#ctlRow{width:min(94vw,640px)}#ctlRow button{min-width:0;flex:1 1 150px}
 </style>
 <style>
 #bW{right:14px;bottom:184px;border-color:#f7c}
@@ -427,9 +481,12 @@ body.ko #hud .pad,body.ko #taunts{opacity:.25}
   <div id="prog"></div>
   <div id="tr"><div id="pos">1st</div><div id="lap"></div><div id="timer">0.0s</div></div>
   <button id="mute">🔊</button><button id="music">🎵</button>
+  <div id="sirenFx"></div>
+  <div id="copHud"><div id="copTxt"></div><div id="copBar"><i></i></div></div>
   <div id="flash"></div>
+  <div id="steerZone"><span>◀ SLIDE TO STEER ▶</span></div>
   <div class="pad" id="bL">◀</div><div class="pad" id="bR">▶</div>
-  <div class="pad" id="bP">PUNCH</div><div class="pad" id="bK">KICK</div><div class="pad" id="bN">NITRO</div><div class="pad" id="bB">BRAKE</div><div class="pad" id="bT">🥥</div><div class="pad" id="bW">STUNT</div><div class="pad" id="bS">⭐</div><div class="pad" id="bH">📯 HORN</div><div id="comm"></div>
+  <div class="pad" id="bP"><b>👊</b><i>PUNCH</i></div><div class="pad" id="bK"><b>🦶</b><i>KICK</i></div><div class="pad" id="bN"><b>🔥</b><i>NITRO</i></div><div class="pad" id="bB"><b>🛑</b><i>BRAKE</i></div><div class="pad" id="bT">🥥</div><div class="pad" id="bW"><b>🤸</b><i>STUNT</i></div><div class="pad" id="bS">⭐</div><div class="pad" id="bH"><b>📯</b><i>HORN</i></div><div id="comm"></div>
   <div id="ticket">🚓 ARRESTED · දඩ කොළය<b id="fineAmt"></b><span id="fineLeft"></span></div>
   <div id="taunts"></div>
 </div>
@@ -1403,7 +1460,9 @@ function buildTraffic(seed){
     pickups.push({s,x,type,w,m,gone:false});
   }
 }
-const THROW={coco:['🥥','COCONUTS',3],cracker:['🧨','FIRECRACKERS',2],chilli:['🌶️','CHILLI POWDER',2]};
+const THROW={coco:['🥥','COCONUTS',3],cracker:['🧨','FIRECRACKERS',2],chilli:['🌶️','CHILLI POWDER',2],block:['🚧','ROADBLOCKS',2]};
+let blockGeo=null;
+function blockShape(b){for(let i=-2;i<=2;i++)b.add('box',.9,1.2,.45,i*1.05,.6,0,i&1?0xf5f5f5:0xd81b1b);b.add('box',5.6,.3,.5,0,1.35,0,0xffd21f);b.add('box',.2,.9,.2,-2.6,.45,.4,0x333338);b.add('box',.2,.9,.2,2.6,.45,.4,0x333338)}
 function crackerShape(b,k){for(const [dx,dz] of [[-.16,0],[.16,0],[0,.18]]){b.add('rcyl',.28*k,.7*k,.28*k,dx*k,0,dz*k,0xd81b1b);b.add('rcyl',.3*k,.08*k,.3*k,dx*k,.2*k,dz*k,0xffd54a)}b.add('cyl',.05*k,.4*k,.05*k,0,.5*k,0,0xffffff,0,0,.5)}
 const nutGeo=new THREE.SphereGeometry(.34,10,8),nutMat=new THREE.MeshLambertMaterial({color:0xf2a31b});
 let nuts=[],crackerGeo=null;
@@ -1415,8 +1474,11 @@ function spawnNut(s,x,v,owner,kind='coco'){
   }else if(kind==='cracker'){
     if(!crackerGeo){const b=Builder();crackerShape(b,1);crackerGeo=b.geo()}
     m=new THREE.Mesh(crackerGeo,glow);
+  }else if(kind==='block'){
+    if(!blockGeo){const b=Builder();blockShape(b);blockGeo=b.geo()}
+    m=new THREE.Mesh(blockGeo,glow);
   }else m=new THREE.Mesh(nutGeo,nutMat);
-  scene.add(m);nuts.push({m,s,x,v,owner,kind,t:kind==='chilli'?7:kind==='cracker'?1.1:2.2});
+  scene.add(m);nuts.push({m,s,x,v,owner,kind,t:kind==='chilli'?7:kind==='cracker'?1.1:kind==='block'?14:2.2});
 }
 /* damage from something thrown; the owner's phone decides */
 function itemHit(n,r,dmg,push){
@@ -1443,6 +1505,15 @@ function blindRiders(n){
 function updateNuts(dt){
   for(let i=nuts.length-1;i>=0;i--){
     const n=nuts[i];n.t-=dt;n.s+=n.v*dt;
+    if(n.kind==='block'){ /* each phone checks its own riders against the barrier */
+      for(const r of riders){
+        if(r.remote||r.police||r.gone||r.crash>0||r.safe>0||r.fin||(r.jy||0)>1.4)continue;
+        if(Math.abs(r.s-n.s)<1.6&&Math.abs(r.x-n.x)<3){r.knock=(r.x>=n.x?1:-1)*8;crash(r,'wall');burst(n.s,n.x,1,18,0);n.t=0;if(r===me){flash('🚧 ROADBLOCK!',1);say('crash',{},true)}break}
+      }
+      if(n.t<=0){scene.remove(n.m);nuts.splice(i,1);continue}
+      n.m.position.set(cx(n.s)+n.x,cy(n.s),-n.s);n.m.rotation.set(0,0,0);
+      continue;
+    }
     if(n.kind==='chilli'){
       blindRiders(n);
       if(n.t<=0){scene.remove(n.m);nuts.splice(i,1);continue}
@@ -1475,9 +1546,9 @@ function shareNut(who,s0,x,v,k){
 function throwNut(){
   if(state!=='race'||!me||me.crash>0||me.held>0||me.fin||!me.ammo||me.cool>0)return;
   me.ammo--;me.cool=.4;me.act='punch';me.actT=.3;me.actSide=1;me.seq=(me.seq||0)+1;
-  const k=me.ammoKind,back=k==='chilli',v=back?0:me.v+32,s0=back?me.s-3:me.s+1;
-  spawnNut(s0,me.x,v,me,k);
-  if(mode==='online')shareNut(me.id,s0,me.x,v,k);
+  const k=me.ammoKind,back=k==='chilli',blk=k==='block',v=back||blk?0:me.v+32,s0=blk?me.s+36:back?me.s-3:me.s+1,x0=blk?clamp(me.x,-5,5):me.x;
+  spawnNut(s0,x0,v,me,k);
+  if(mode==='online')shareNut(me.id,s0,x0,v,k);
   tone(320,.2,'sine',.12,700);
 }
 
@@ -1581,10 +1652,52 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 let touch=matchMedia('(pointer:coarse)').matches;
 for(const [id,k] of [['bL','l'],['bR','r'],['bP','punch'],['bK','kick'],['bN','nitro'],['bB','down'],['bT','toss'],['bW','stunt'],['bS','special'],['bH','horn']]){
   const el=$(id);
-  el.addEventListener('pointerdown',e=>{e.preventDefault();touch=true;el.classList.add('down');keys[k]=1;if(k==='punch'||k==='kick')attack(k);if(k==='toss')throwNut();if(k==='special')useSpecial();if(k==='horn')honk()});
-  const up=()=>{el.classList.remove('down');keys[k]=0};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();touch=true;el.classList.add('down');keys[k]=1;buzz(k==='punch'||k==='kick'?16:9);if(k==='punch'||k==='kick')attack(k);if(k==='toss')throwNut();if(k==='special')useSpecial();if(k==='horn')honk()});
+  const steer=k==='l'||k==='r';
+  const up=()=>{if(steer){keys.l=keys.r=0;$('bL').classList.remove('down');$('bR').classList.remove('down')}else{el.classList.remove('down');keys[k]=0}};
+  if(steer)el.addEventListener('pointermove',e=>{ /* slide from one arrow to the other without lifting */
+    if(!el.classList.contains('down'))return;
+    const a=$('bL').getBoundingClientRect(),b=$('bR').getBoundingClientRect(),left=e.clientX<(a.left+a.right+b.left+b.right)/4;
+    keys.l=left?1:0;keys.r=left?0:1;$('bL').classList.toggle('down',left);$('bR').classList.toggle('down',!left);
+  });
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('pointerleave',up);
 }
+const buzz=ms=>{try{if(touch&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
+/* slide anywhere on the steering side of the screen instead of using the arrows */
+(()=>{
+  const z=$('steerZone');let id=null,ax=0;
+  const apply=x=>{const dx=x-ax,dead=12;keys.l=dx<-dead?1:0;keys.r=dx>dead?1:0;if(dx>dead*3)ax=x-dead*3;if(dx<-dead*3)ax=x+dead*3;z.classList.toggle('down',!!(keys.l||keys.r))};
+  const end=e=>{if(e.pointerId!==id)return;id=null;keys.l=keys.r=0;z.classList.remove('down')};
+  z.addEventListener('pointerdown',e=>{if(id!==null)return;e.preventDefault();touch=true;id=e.pointerId;ax=e.clientX;try{z.setPointerCapture(id)}catch(_){}});
+  z.addEventListener('pointermove',e=>{if(e.pointerId===id)apply(e.clientX)});
+  z.addEventListener('pointerup',end);z.addEventListener('pointercancel',end);
+})();
+/* phone control layout: size, hand and steering style are saved */
+let padSize=clamp(+store.get('mp-padsz')||1,0,2),lefty=store.get('mp-lefty')==='1',slideSteer=store.get('mp-slide')==='1';
+function layoutPads(){
+  const W=innerWidth,H=innerHeight;
+  let ps=[68,80,92][padSize];ps=Math.max(52,Math.min(ps,(H-120)/3.25,(W-36)/(slideSteer?4.5:4.85)));
+  const g=Math.round(ps*.14),st=ps+g,m=12,b0=Math.max(14,Math.round(ps*.22)),sw=Math.round(ps*1.2),hs=Math.round(ps*.8);
+  const put=(id,side,x,row,w,h)=>{
+    const e=$(id),s2=lefty?(side==='r'?'l':'r'):side;
+    e.style.width=w+'px';e.style.height=(h||w)+'px';e.style.fontSize=Math.round(ps*.17)+'px';
+    e.style[s2==='r'?'right':'left']=x+'px';e.style[s2==='r'?'left':'right']='auto';e.style.bottom=(b0+row*st)+'px';
+  };
+  put('bK','r',m,0,ps);put('bP','r',m+st,0,ps);put('bN','r',m,1,ps);put('bW','r',m+st,1,ps);put('bS','r',m,2,ps);put('bT','r',m+st,2,ps);
+  $('bS').style.fontSize=Math.round(ps*.4)+'px';$('bT').style.fontSize=Math.round(ps*.4)+'px';
+  $('bL').classList.toggle('hid',slideSteer);$('bR').classList.toggle('hid',slideSteer);
+  if(slideSteer){put('bB','l',m,0,sw,ps);put('bH','l',m+sw+g+Math.round((sw-hs)/2),0,hs)}
+  else{
+    put('bL','l',m,0,sw,ps);put('bR','l',m+sw+g,0,sw,ps);$('bL').style.fontSize=$('bR').style.fontSize=Math.round(ps*.45)+'px';
+    put('bB','l',m,1,sw,ps);put('bH','l',m+sw+g+Math.round((sw-hs)/2),1,hs);
+  }
+  const rows=slideSteer?1:2,tw=Math.min(W*.46,210),tl=lefty?'right':'left',tr=lefty?'left':'right';
+  const t=$('taunts');t.style[tl]=m+'px';t.style[tr]='auto';t.style.bottom=(b0+rows*st)+'px';t.style.width=tw+'px';
+  /* in landscape the third button row would cover the sound buttons, so they move up beside the position */
+  const land=W>H;$('mute').style.top=land?'12px':'';$('mute').style.right=land?'100px':'';$('music').style.top=land?'12px':'';$('music').style.right=land?'148px':'';
+  const z=$('steerZone');z.classList.toggle('on',slideSteer);z.style.width='52%';z.style.height='64%';z.style[tl]='0';z.style[tr]='auto';z.style.bottom='0';
+}
+addEventListener('resize',layoutPads);addEventListener('orientationchange',layoutPads);
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';if(master)master.gain.value=muted?0:1};
 function setMusic(on){musicOn=on;store.set('mp-music',on?'1':'0');for(const id of ['music','menuMusic'])$(id).style.opacity=on?1:.4;$('menuMusic').textContent=on?'🎵':'🔇'}
 $('music').onclick=()=>setMusic(!musicOn);
@@ -1596,6 +1709,7 @@ addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
 
 /* ---------- game state ---------- */
 let spec=null,state='menu',mode='solo',me=null,riders=[],police=null,raceT=0,count=0,shake=0,flashT=0,seed=1,finishOrder=0,endDelay=0,policeCalled=false,arrests=0,fines=0,ko=null,teams=false,copDone=false,trainHonk=0,lastRank=-1,halfSaid=false,commT=0,commCool=0,hornCool=0;
+let copRound=false,copRnd=0,sirenCool=0,gates=[];
 function flash(t,d=1.2){$('flash').textContent=t;flashT=d}
 function makeRider(o){
   const m=makeBike(o.jacket,o.body,o.police,o.helmet,o.type);
@@ -1608,7 +1722,7 @@ const RIVALS=[
  {name:'Chooty Akka',jacket:0xe91e63,body:0xe91e63,max:52.5,aggro:.5,thrower:true,type:'akka'},
  {name:'Gunda Gamini',type:'gunda',jacket:0x795548,body:0xff6f00,max:50,aggro:.95,weapon:'club'}
 ];
-function clearRiders(){clearCrashFx();nuts.forEach(n=>scene.remove(n.m));nuts=[];bubbles.forEach(b=>scene.remove(b.sp));bubbles.length=0;sparks.forEach(p=>p.t=0);slow=0;arrests=0;fines=0;endKo();$('ticket').style.display='none';$('haze').style.opacity=0;riders.forEach(r=>scene.remove(r.m.root));riders=[];police=null;me=null}
+function clearRiders(){clearCrashFx();nuts.forEach(n=>scene.remove(n.m));nuts=[];bubbles.forEach(b=>scene.remove(b.sp));bubbles.length=0;sparks.forEach(p=>p.t=0);slow=0;arrests=0;fines=0;endKo();$('ticket').style.display='none';$('haze').style.opacity=0;gates.forEach(g=>scene.remove(g));gates=[];riders.forEach(r=>scene.remove(r.m.root));riders=[];police=null;me=null}
 
 const SEATS=['p1','p2','p3','p4','p5','p6','p7','p8'],MAXAI=6; /* AI fills empty seats up to 6 riders */
 const aiCount=humans=>Math.max(0,MAXAI-humans);
@@ -1639,7 +1753,7 @@ function startRace(opts){
   mode=opts.mode;trackIdx=opts.track;T=lapped(weather(trackIdx,opts.rain),opts.laps);seed=opts.seed;boltT=3;
   clearRiders();buildWorld(seed);buildTraffic(seed);
   spec=null;$('specBar').classList.remove('on');duskK=-1;
-  teams=mode==='online'&&!!opts.teams;copDone=false;trainHonk=0;lastRank=-1;halfSaid=false;commT=0;$('comm').classList.remove('on');
+  copRound=false;teams=mode==='online'&&!!opts.teams&&!(opts.cops&&opts.cops.length);copDone=false;trainHonk=0;lastRank=-1;halfSaid=false;commT=0;$('comm').classList.remove('on');
   if(mode!=='online'){
     const cop=mode==='cop';
     me=makeRider(Object.assign({id:'me',name:'You',css:cop?'#2f7bff':'#'+PAINT[style[0]].toString(16).padStart(6,'0'),x:-3.5,s:0,ammo:3},
@@ -1649,20 +1763,23 @@ function startRace(opts){
     if(cop)policeCalled=true;
   }else{
     riders=[];let a=0;
+    const cops=Array.isArray(opts.cops)?opts.cops:[];copRound=cops.length>0;copRnd=opts.rnd||0;
     for(const id of SEATS){
       const human=opts.grid[id],bot=!human&&opts.ai.includes(id);
       if(!human&&!bot)continue;
-      const d=bot?RIVALS[a++]:null,mine=id===net.seat;
+      const d=bot?RIVALS[a++]:null,mine=id===net.seat,isCop=copRound&&!!human&&cops.includes(id),ci=cops.indexOf(id);
       const r=makeRider(Object.assign({},d||{},{id,name:mine?'You':bot?d.name:String(human).slice(0,10),
-        jacket:LOOK[id].jacket,body:LOOK[id].body,css:teams?TEAMC[teamOf(id)].css:LOOK[id].css,x:GRIDX[id],s:GRIDS[id],
+        jacket:isCop?0x8d7b4a:LOOK[id].jacket,body:isCop?0xffffff:LOOK[id].body,police:isCop,
+        css:isCop?'#4aa3ff':teams?TEAMC[teamOf(id)].css:LOOK[id].css,x:isCop?[-3,3][ci]||0:GRIDX[id],s:isCop?-34:GRIDS[id],
         ai:bot&&net.seat==='p1',bot,remote:!mine&&!(bot&&net.seat==='p1'),owner:bot?'p1':id,seen:performance.now()},
-        bot?{}:wear(mine?style:opts.looks&&opts.looks[id])));
-      if(mine){me=r;me.ammo=3}else r.m.root.add(nameTag((teams?TEAMC[teamOf(id)].e+' ':'')+r.name,r.css));
+        bot||isCop?{}:wear(mine?style:opts.looks&&opts.looks[id])));
+      if(mine){me=r;me.ammo=isCop?2:3;if(isCop)me.ammoKind='block'}else r.m.root.add(nameTag((isCop?'🚓 ':teams?TEAMC[teamOf(id)].e+' ':'')+r.name,r.css));
       riders.push(r);
     }
     net.stN={};net.hitN=0;net.hits=[];net.thN=0;net.ths=[];net.hitSeen={};net.thSeen={};net.tnSeen={};net.hnSeen={};
   }
   for(const r of riders){r.lp=1;r.laps=[];r.lapAt=0}
+  copSetup();
   raceT=0;count=3.6;finishOrder=0;endDelay=0;policeCalled=false;shake=0;state='count';
   $('prog').innerHTML='';
   riders.forEach(r=>{const d=document.createElement('b');d.style.background=r.css;if(r===me)d.style.zIndex=2;$('prog').appendChild(d);r.dot=d});
@@ -1670,12 +1787,13 @@ function startRace(opts){
 }
 
 /* ---------- combat ---------- */
-function sendHit(to,d,k,steal){
-  net.hits.push({n:++net.hitN,to,d:Math.round(d),k:+k.toFixed(1),w:steal?1:0});
+function sendHit(to,d,k,steal,extra){
+  net.hits.push(Object.assign({n:++net.hitN,to,d:Math.round(d),k:+k.toFixed(1),w:steal?1:0},extra));
   if(net.hits.length>10)net.hits.shift();
 }
 function strike(r,dmg,push,steal){ /* a hit by the local player */
   if(r.crash>0||r.safe>0||r.gone)return;
+  if(copRound&&me&&me.police&&!r.police&&!r.busted)r.arrT=(r.arrT||0)+1.2; /* a baton hit fills the arrest bar */
   if(me)me.spc=Math.min(100,me.spc+8);
   if(r.weapon==='umbrella'&&!r.remote)dmg=Math.round(dmg*.6);
   if(r.remote){
@@ -1764,7 +1882,7 @@ function hornSound(vol){
 }
 function honk(r,remote){
   r=r||me;
-  if(!remote){if(state!=='race'||!me||me.crash>0||hornCool>0)return;hornCool=2.2;me.hn=(me.hn||0)+1}
+  if(!remote){if(state!=='race'||!me||me.crash>0||hornCool>0)return;if(copRound&&me.police)return siren();hornCool=2.2;me.hn=(me.hn||0)+1}
   hornSound(remote?clamp(1-Math.abs(r.s-me.s)/80,0,1):1);
   let moved=0,ele=false;
   for(const v of traffic){
@@ -1875,6 +1993,130 @@ function hold(dt){
   if(me.held<=0){me.held=0;me.safe=2;me.v=10;police.s=me.s-75;police.v=30;$('ticket').style.display='none';flash('නිදහස්! GO!',1)}
 }
 
+/* ---------- cop vs racers (online) ----------
+   Cops are human players with fast police bikes. A cop arrests a racer by staying close for 3 seconds
+   (a baton hit adds more). The cop's phone decides the arrest and tells the racer's phone. */
+const ARREST_T=3;
+const copZones=()=>{const LL=T.lap||T.len,NL=T.lap?T.laps:1,z=[];for(let c=0;c<NL;c++)for(const f of [.33,.7])z.push(c*LL+LL*f);return z};
+function buildGates(){
+  gates.forEach(g=>scene.remove(g));gates=[];
+  for(const z of copZones()){
+    const b=Builder();
+    for(const sx of [-HALF-.5,HALF+.5])b.add('box',.5,5.4,.5,sx,2.7,0,0x2bd96b);
+    b.add('box',HALF*2+1.5,.7,.5,0,5.5,0,0x2bd96b);b.add('box',HALF*2+1.5,.25,.52,0,5.5,0,0xfdfdfd);
+    const m=new THREE.Mesh(b.geo(),glow);place(m,z,0,0);scene.add(m);gates.push(m);
+  }
+}
+function copSetup(){
+  $('copHud').style.display='none';$('sirenFx').style.boxShadow='none';sirenCool=0;
+  if(net)net.scored=false;
+  const cop=copRound&&me&&me.police;
+  $('bH').firstChild.textContent=cop?'🚨':'📯';$('bH').lastChild.textContent=cop?'SIREN':'HORN';
+  if(copRound)buildGates();
+  if(copRound&&me)say('cop',{},true);
+}
+function siren(){
+  if(sirenCool>0)return;
+  sirenCool=8;me.cool=Math.max(me.cool,.3);ringFx(me,0x3d8bff);ringFx(me,0xff2a2a);tone(700,.7,'sawtooth',.12,1300);setTimeout(()=>tone(1300,.5,'sawtooth',.1,700),350);
+  flash('🚨 SIREN!',.8);
+  for(const r of riders){
+    if(r===me||r.police||r.gone||r.fin||r.crash>0)continue;
+    if(r.s>me.s-2&&r.s-me.s<60&&Math.abs(r.x-me.x)<9){if(r.remote)sendHit(r.id,0,0,false,{sr:1});else r.slowT=3}
+  }
+}
+function bust(r,by){ /* a racer has been arrested by the cop with seat number 'by' */
+  r.busted=true;r.arrSent=true;r.by=by;r.safe=0;r.arrT=0;if(!r.fin)r.fin=raceT||.1;
+  if(r===me){
+    const c=riders.find(o=>o.police&&+String(o.id).slice(1)===by);
+    $('fineAmt').textContent='Rs. 5,000';$('fineLeft').textContent='ARRESTED'+(c?' by '+c.name:'')+' · out of the race';
+    $('ticket').style.display='block';flash('',0);say('caught',{n:'ඔයා'},true);$('comm').classList.remove('on');commT=0;
+    tone(760,.5,'sine',.18,520);endDelay=2.8;
+  }
+}
+function arrestRider(r){
+  const by=+String(me.id).slice(1);
+  r.arrSent=true;r.busted=true;r.by=by;r.arrT=0;r.fin=raceT||.1;
+  if(r.remote)sendHit(r.id,0,0,false,{a:by});else bust(r,by);
+  me.arrests=(me.arrests||0)+1;
+  flash('🚓 '+r.name+' ARRESTED! +3',1.4);say('caught',{n:r.name});tone(880,.15,'square',.12,880);setTimeout(()=>tone(1320,.3,'square',.12,1320),150);
+}
+function updateCop(dt){
+  const zs=copZones();
+  for(const r of riders){ /* safe gates: 5 seconds without arrest after riding through */
+    if(r.police)continue;
+    if(r.pz===undefined)r.pz=r.s;
+    for(const z of zs)if(r.pz<z&&r.s>=z){r.shT=5;if(r===me){flash('🛡️ SAFE GATE! 5s',1.2);tone(660,.2,'sine',.12,990)}}
+    r.pz=r.s;r.shT=Math.max(0,(r.shT||0)-dt);
+  }
+  const cops=riders.filter(r=>r.police&&!r.gone);
+  let txt='',pct=0;
+  if(me.police){
+    if(me.s>T.len+30)me.s=T.len+30;
+    if(!me.fin&&me.crash<=0){
+      let best=null,safe=null;
+      for(const r of riders){
+        if(r.police||r.gone||r.fin||r.busted||r.arrSent)continue;
+        const ds=Math.abs(r.s-me.s),dx=Math.abs(r.x-me.x),close=ds<7.5&&dx<3.4;
+        if(close&&r.shT>0){safe=r;r.arrT=Math.max(0,(r.arrT||0)-dt)}
+        else if(close)r.arrT=(r.arrT||0)+dt;else r.arrT=Math.max(0,(r.arrT||0)-dt*1.5);
+        if(r.arrT>0&&(!best||r.arrT>best.arrT))best=r;
+        if(r.arrT>=ARREST_T){arrestRider(r);best=null}
+      }
+      if(best){txt=`🚓 ARRESTING ${best.name}`;pct=best.arrT/ARREST_T*100}
+      else if(safe)txt=`🛡️ ${safe.name} IS SAFE (${Math.ceil(safe.shT)}s)`;
+    }
+    if(!me.fin){
+      const run=riders.filter(r=>!r.police&&!r.gone&&!r.fin&&!r.busted);
+      if(!txt&&run.length){const lead=run.reduce((a,b)=>a.s>b.s?a:b);txt=`📻 LEADER ${lead.name}  ${Math.round(lead.s-me.s)>=0?'+':'−'}${Math.abs(Math.round(lead.s-me.s))}m`}
+      if(!run.length||raceT>T.len/34+20){
+        me.fin=raceT;endDelay=2.2;
+        const all=!riders.some(r=>!r.police&&!r.gone&&!r.busted);
+        flash(all?'🚓 ALL CAUGHT!':'⏱ TIME UP!',2);
+      }
+    }
+  }else if(!me.fin){
+    /* racer: the same arrest timer, worked out locally so the warning matches the cop's bar */
+    let near=null,nd=1e9,close=false;
+    for(const c of cops){const ds=me.s-c.s;if(ds>-8&&ds<55&&ds<nd){nd=ds;near=c}if(Math.abs(me.s-c.s)<7.5&&Math.abs(me.x-c.x)<3.4)close=true}
+    me.dgT=close&&!(me.shT>0)?(me.dgT||0)+dt:Math.max(0,(me.dgT||0)-dt*1.5);
+    if(me.shT>0)txt=`🛡️ SAFE ${Math.ceil(me.shT)}s`;
+    else if(me.dgT>0){txt='🚨 ESCAPE! ARREST IN '+Math.max(.1,ARREST_T-me.dgT).toFixed(1)+'s';pct=me.dgT/ARREST_T*100}
+    else if(near)txt=`🚨 POLICE BEHIND ${Math.max(0,Math.round(nd))}m`;
+  }
+  $('copTxt').textContent=txt;$('copBar').firstChild.style.width=Math.min(100,pct)+'%';
+  $('copHud').style.display=txt?'block':'none';$('copBar').style.display=pct>0?'block':'none';
+  let a=0;
+  if(!me.police&&!me.fin)for(const c of cops){const d=me.s-c.s;if(d>-8&&d<45)a=Math.max(a,1-Math.max(0,d)/45)}
+  $('sirenFx').style.boxShadow=a>.05?`inset 0 0 ${70+a*50}px ${10+a*30}px rgba(${Math.floor(raceT*5)&1?'255,30,40':'40,100,255'},${(a*.75).toFixed(2)})`:'none';
+}
+function showCopResults(){
+  const box=$('results');box.textContent='';
+  const cops=riders.filter(r=>r.police),racers=riders.filter(r=>!r.police&&!r.gone);
+  const esc=racers.filter(r=>r.fin&&!r.busted).sort((a,b)=>a.fin-b.fin),bus=racers.filter(r=>r.busted),run=racers.filter(r=>!r.fin&&!r.busted),n=racers.length;
+  const pts={};esc.forEach((r,i)=>pts[r.id]=n-i+2);bus.concat(run).forEach(r=>pts[r.id]=0);
+  const sweep=n>0&&bus.length===n,byCop=c=>bus.filter(r=>r.by===+String(c.id).slice(1)).length;
+  for(const c of cops)pts[c.id]=byCop(c)*3+(sweep?2:0);
+  const done=riders.every(r=>r.gone||r.fin||r.busted);
+  if(done&&!net.scored){net.scored=true;for(const id in pts)net.score[id]=(net.score[id]||0)+pts[id]}
+  const add=(r,left,right)=>{
+    const row=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');
+    row.style.borderLeftColor=r.css;a.textContent=left;b.textContent=right+(done?`  +${pts[r.id]||0} · Σ${net.score[r.id]||0}`:'');row.append(a,b);box.appendChild(row);
+  };
+  for(const c of cops)add(c,'🚓 '+c.name,`${byCop(c)} arrested`);
+  esc.forEach((r,i)=>add(r,ORD[i]+'  '+r.name,r.fin.toFixed(1)+'s'));
+  bus.forEach(r=>add(r,'🚓 '+r.name,'ARRESTED'));
+  run.forEach(r=>add(r,r.name,'racing…'));
+  const mi=esc.indexOf(me);
+  if(me.police){
+    $('endTitle').textContent=sweep?'🚓 ALL CAUGHT!':`🚓 CAUGHT ${bus.length} OF ${n}`;
+    $('endText').textContent=`Round ${copRnd}. ${esc.length+run.length?`${esc.length+run.length} racer${esc.length+run.length>1?'s':''} got away.`:'Nobody got away.'}`+(done?` Your total: ${net.score[me.id]||0} pts.`:'');
+  }else if(me.busted){
+    $('endTitle').textContent='🚓 ARRESTED!';$('endText').textContent=`Round ${copRnd}. Fine: Rs. 5,000.`+(done?` Your total: ${net.score[me.id]||0} pts.`:'');
+  }else if(mi>=0){
+    $('endTitle').textContent=mi===0?'🏃 YOU ESCAPED FIRST!':`🏃 ESCAPED · ${ORD[mi]}`;$('endText').textContent=`Round ${copRnd}. ${T.name} in ${me.fin.toFixed(1)}s.`+(done?` Your total: ${net.score[me.id]||0} pts.`:'');
+  }
+}
+
 /* ---------- taunts ---------- */
 const TAUNTS=['අඩෝ!','බලාගෙන!','පරක්කුයි!','ගිහින් එන්නම්!'];
 let tauntCool=0;
@@ -1916,7 +2158,8 @@ function updateMe(dt){
   r.draftT=tow&&!air?(r.draftT||0)+dt:Math.max(0,(r.draftT||0)-dt*2.5);
   const was=r.slip;r.slip=r.draftT>.7;
   if(r.slip&&!was){flash('💨 SLIPSTREAM!',.8);say('slip');tone(600,.25,'sine',.08,1200)}
-  const top=(boosting?72:55)+(r.slip?9:0);
+  const cp=copRound&&r.police;r.slowT=Math.max(0,(r.slowT||0)-dt);
+  const top=(boosting?72:55)+(r.slip?9:0)+(cp?7:0)-(r.slowT>0?14:0);
   if(r.ram>0){}else if(boosting){r.nitro=Math.max(0,r.nitro-28*dt);r.v+=34*dt}
   else if(gas)r.v+=(r.v<30?22:11)*dt+(r.slip?10*dt:0);
   else r.v-=9*dt;
@@ -1924,8 +2167,8 @@ function updateMe(dt){
   if(r.v>top)r.v=Math.max(top,r.v-24*dt);
   r.v=Math.max(0,r.v);
   r.sv=wet?(r.sv||0)+(steer-(r.sv||0))*Math.min(1,dt*3.2):steer; /* the wet road slides */
-  r.x+=r.sv*dt*(4+Math.min(r.v,30)*.22)*(air||r.wheel?.55:1);
-  if(!air)r.x-=curv(r.s)*r.v*r.v*dt*(wet?.016:.012);
+  r.x+=r.sv*dt*(4+Math.min(r.v,30)*.22)*(air||r.wheel?.55:1)*(cp?.8:1);
+  if(!air)r.x-=curv(r.s)*r.v*r.v*dt*(wet?.016:.012)*(cp?1.5:1);
   if(r.blind>0)r.x+=Math.sin(raceT*9)*5*dt;
   r.lean+=(steer*.38-r.lean)*Math.min(1,dt*9);
   if(Math.abs(r.x)>HALF&&!air){r.v-=Math.max(0,r.v-24)*dt*1.8;shake=Math.max(shake,.12)}
@@ -1942,8 +2185,9 @@ function updateAI(r,dt){
   const enemy=!mates(foe,r)&&foe!==r;
   const gap=foe.s-r.s;
   for(const o of riders)if(o!==r&&!o.gone&&o.crash<=0&&o.s-r.s>1.5&&o.s-r.s<14&&Math.abs(o.x-r.x)<1.5){r.v+=4*dt;break} /* AI riders draft too */
-  let target=r.police?58:mode==='cop'?r.max+2.5-clamp((-gap-140)*.05,0,6):r.max+clamp(gap*.07,-6,9);
+  let target=r.police?58:copRound?r.max+2+(riders.some(o=>o.police&&!o.gone&&o.s<r.s&&r.s-o.s<45)?7:0):mode==='cop'?r.max+2.5-clamp((-gap-140)*.05,0,6):r.max+clamp(gap*.07,-6,9);
   if(r.blind>0){target-=16;r.x+=Math.sin(raceT*9+r.max)*6*dt}
+  if(r.slowT>0){r.slowT-=dt;target-=12}
   if(r.fin)target=0;
   r.v+=clamp(target-r.v,-30*dt,(r.v<30?20:10)*dt);
   if(r.think<=0){
@@ -2046,6 +2290,7 @@ function update(dt){
     for(const r of riders){if(r.ai&&!r.gone)updateAI(r,dt)}
     if(police&&!me.held)updateAI(police,dt);
     for(const r of riders)updateCommon(r,dt);
+    if(copRound)updateCop(dt);
     if(police){updateCommon(police,dt);
       if(me.held>0)hold(dt);
       else if(me.crash>0&&!me.fin&&Math.abs(police.s-me.s)<9&&police.crash<=0&&arrest())return endRace(true);
@@ -2079,7 +2324,7 @@ function update(dt){
       }
     }
     for(const r of riders){
-      if(!r.fin&&!r.remote&&r.s>=T.len){r.fin=raceT;if(r===me){flash('FINISH!',2);endDelay=1.6;if(mode!=='cop'){const k=myRank();say(k?'fin':'win',{p:ORD[k]},true)}}}
+      if(!r.fin&&!r.remote&&r.s>=T.len&&!(copRound&&r.police)){r.fin=raceT;if(r===me){flash('FINISH!',2);endDelay=1.6;if(mode!=='cop'){const k=myRank();say(k?'fin':'win',{p:ORD[k]},true)}}}
     }
     if(me.fin&&(endDelay-=dt)<=0)return endRace(false);
   }
@@ -2400,7 +2645,7 @@ function draw(dt,time){
 }
 const ORD=['1st','2nd','3rd','4th','5th','6th','7th','8th'];
 function myRank(){
-  return riders.filter(r=>r!==me&&!r.gone&&(me.fin?(r.fin&&r.fin<me.fin):(r.fin||r.s>me.s))).length;
+  return riders.filter(r=>r!==me&&!r.gone&&!(copRound&&r.police)&&!r.busted&&(me.fin?(r.fin&&r.fin<me.fin):(r.fin||r.s>me.s))).length;
 }
 /* lap times, kept for every rider */
 function lapCheck(r){
@@ -2417,7 +2662,7 @@ function lapCheck(r){
 const bestLap=r=>r.laps&&r.laps.length?Math.min(...r.laps):0;
 function hud(dt){
   updateWatch();
-  tauntCool=Math.max(0,tauntCool-dt);hornCool=Math.max(0,hornCool-dt);commCool-=dt;
+  tauntCool=Math.max(0,tauntCool-dt);hornCool=Math.max(0,hornCool-dt);sirenCool=Math.max(0,sirenCool-dt);commCool-=dt;
   if(commT>0&&(commT-=dt)<=0)$('comm').classList.remove('on');
   for(const b of $('taunts').children)b.disabled=tauntCool>0;
   if(flashT>0&&(flashT-=dt)<=0)$('flash').textContent='';
@@ -2430,7 +2675,7 @@ function hud(dt){
   if(!touch&&me.spc>=100)$('wpn').textContent+='  ⭐ '+sp[1]+' READY (E)';if(me.ammo)$('bT').textContent=THROW[me.ammoKind][0];
   if(state==='race'||state==='end')for(const r of riders)lapCheck(r);
   $('lap').textContent=T.laps>1&&me.lp?`LAP ${me.lp}/${T.laps}`:'';
-  $('pos').textContent=mode==='cop'?`${riders.filter(r=>r.caught).length}/5 🚓`:ORD[myRank()];$('timer').textContent=raceT.toFixed(1)+'s';
+  $('pos').textContent=mode==='cop'?`${riders.filter(r=>r.caught).length}/5 🚓`:copRound&&me.police?`🚓 ${riders.filter(r=>r.busted).length}/${riders.filter(r=>!r.police).length}`:ORD[myRank()];$('timer').textContent=raceT.toFixed(1)+'s';
   $('rival').textContent=(teams?`${TEAMC[teamOf(me.id)].e} TEAM ${TEAMC[teamOf(me.id)].n}\n`:'')+(mode==='online'?riders.filter(r=>r!==me&&!r.gone).sort((a,b)=>Math.abs(a.s-me.s)-Math.abs(b.s-me.s)).slice(0,4).map(r=>`${r.name} ${Math.max(0,Math.round(r.hp))}HP ${r.s>me.s?'+':'−'}${Math.round(Math.abs(r.s-me.s))}m`).join('\n'):'');
   for(const r of riders){r.dot.style.left=clamp(r.s/T.len*100,0,100)+'%';r.dot.style.display=r.gone?'none':''}
   if(eng){
@@ -2488,6 +2733,7 @@ function updateWatch(){
 $('watchBtn').onclick=()=>watch(0);
 $('specPrev').onclick=()=>watch(-1);$('specNext').onclick=()=>watch(1);$('specBack').onclick=stopWatch;
 function showResults(){
+  if(copRound)return showCopResults();
   const list=riders.filter(r=>!r.gone||r.fin).sort((a,b)=>(a.fin||1e9)-(b.fin||1e9)||b.s-a.s);
   const box=$('results');box.textContent='';
   const fast=T.laps>1?list.filter(bestLap).sort((a,b)=>bestLap(a)-bestLap(b))[0]:null;
@@ -2510,7 +2756,7 @@ function showResults(){
 /* ---------- online, up to 8 seats: Claude room on Claude, Firebase when self-hosted ----------
    Seat p1 is the host. Each player writes only their own seat. The host also drives the AI riders. */
 const net={kind:null,room:null,db:null,ref:null,mine:null,role:null,seat:null,code:'',name:'',fillAI:true,ready:false,acc:0,
-  others:{},stN:{},sendN:0,go:0,seenGo:0,goData:null,packet:null,hitN:0,hits:[],thN:0,ths:[],hitSeen:{},thSeen:{},tnSeen:{}};
+  copN:0,copOff:0,round:0,score:{},scored:false,tok:'',kicked:[],kickArm:null,kickT:0,locked:false,prevN:0,others:{},stN:{},sendN:0,go:0,seenGo:0,goData:null,packet:null,hitN:0,hits:[],thN:0,ths:[],hitSeen:{},thSeen:{},tnSeen:{}};
 async function netInit(){
   if(net.ready){netStatus(true);return}
   netStatus(false,'Connecting…');
@@ -2537,7 +2783,18 @@ function netStatus(ok,msg){
   $('hostBtn').disabled=$('joinBtn').disabled=!ok;
   $('netMsg').textContent=ok?'One player creates a room. Up to 3 friends join with the 4-letter code.':msg;
 }
-function packetOf(extra){return JSON.parse(JSON.stringify(Object.assign({code:net.code,seat:net.seat,role:net.role,name:net.name,look:style},extra)))}
+const cfgNow=()=>({t:trackIdx,l:net.laps||1,tm:net.teams?1:0,ai:net.fillAI?1:0,lk:net.locked?1:0,r:rain?1:0,cp:net.copN,cs:net.copN?curCops():undefined});
+/* who is the cop? the job rotates every round, in seat order */
+function curCops(){
+  if(net.role==='host'){
+    if(!net.copN)return[];
+    const ids=SEATS.filter(k=>k===net.seat||net.others[k]),n=Math.min(net.copN,ids.length-1),out=[];
+    for(let i=0;i<n;i++)out.push(ids[(net.copOff+net.round*n+i)%ids.length]);
+    return out;
+  }
+  const c=net.others.p1&&net.others.p1.cfg;return c&&Array.isArray(c.cs)?c.cs.filter(k=>SEATS.includes(k)):[];
+}
+function packetOf(extra){return JSON.parse(JSON.stringify(Object.assign({code:net.code,seat:net.seat,role:net.role,name:net.name,look:style,tok:net.tok},net.role==='host'?{kicked:net.kicked,cfg:cfgNow()}:{},extra)))}
 function netSend(extra){
   if(!net.seat)return;
   net.packet=packetOf(extra);
@@ -2549,12 +2806,13 @@ function netFail(m){$('lobbyMsg').textContent=m;$('startBtn').disabled=true}
 /* Claude room: seats are picked from what everyone's presence says */
 function readClaude(){
   if(!net.code)return;
-  const peers=net.room.peers(),self=peers.find(p=>p.sameTab),here=peers.filter(p=>!p.sameTab&&p.presence&&p.presence.code===net.code);
+  const peers=net.room.peers(),self=peers.find(p=>p.sameTab),here=peers.filter(p=>!p.sameTab&&p.presence&&p.presence.code===net.code&&!net.kicked.includes(p.presence.tok));
   const taken={};for(const p of here)if(SEATS.includes(p.presence.seat))taken[p.presence.seat]=p;
   if(net.role==='guest'){
     const clash=net.seat&&taken[net.seat]&&self&&String(self.peer)>String(taken[net.seat].peer);
     if(!net.seat||clash){
       if(!taken.p1){net.seat=null;onRoom({});netFail('Looking for the host…');return}
+      if(!net.seat&&taken.p1.presence.cfg&&taken.p1.presence.cfg.lk){netFail('That room is locked by the host.');return}
       const free=SEATS.slice(1).find(k=>!taken[k]);
       if(!free){net.seat=null;netFail('That room is full.');return}
       net.seat=free;netSend({});
@@ -2571,6 +2829,7 @@ async function fbEnter(role,code){
     const ref=net.db.ref('rooms/'+code),now=(await ref.once('value')).val()||{};
     if(stale())return;
     if(role==='guest'&&!now.p1)return netFail('No room with that code.');
+    if(role==='guest'&&now.p1.cfg&&now.p1.cfg.lk)return netFail('That room is locked by the host.');
     if(role==='host'&&now.p1)return netFail('Code already taken. Leave and create again.');
     let got=null;
     for(const seat of role==='host'?['p1']:SEATS.slice(1)){
@@ -2592,46 +2851,94 @@ async function fbEnter(role,code){
 
 const cleanName=(n,seat)=>String(n||'').slice(0,10)||'Rider '+seat[1];
 function drawRoster(){
-  const box=$('roster');box.textContent='';
-  let bots=net.fillAI?aiCount(1+Object.keys(net.others).length):0;
+  const box=$('roster');box.textContent='';const host=net.role==='host';
+  const copList=curCops(),humans=1+Object.keys(net.others).length;let bots=net.fillAI?aiCount(humans):0;
+  $('lbTag').textContent=`ROOM CODE · ${humans}/8 PLAYERS`;
   for(const k of SEATS){
-    const p=net.others[k],mine=k===net.seat,row=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');
-    row.style.borderLeftColor=LOOK[k].css;
-    a.textContent=(net.teams?TEAMC[teamOf(k)].e+' ':'')+(mine?net.name+' (you)':p?cleanName(p.name,k):!mine&&bots-->0?'AI rider':'Empty');
-    if(!mine&&!p)row.style.opacity=.5;
-    b.textContent=k==='p1'?'👑':'';row.append(a,b);box.appendChild(row);
+    const p=net.others[k],mine=k===net.seat,ai=!mine&&!p&&bots-->0;
+    const row=document.createElement('div'),av=document.createElement('i'),nm=document.createElement('b'),n=document.createElement('span'),sm=document.createElement('small');
+    row.className='seat'+(mine?' me':'')+(!mine&&!p&&!ai?' empty':'');
+    av.className='av';nm.className='nm';row.style.borderLeftColor=LOOK[k].css;av.style.background=LOOK[k].css;av.textContent=k[1];
+    n.className='n';n.textContent=mine?net.name:p?cleanName(p.name,k):ai?'AI rider':'Empty seat';
+    const tags=[];if(k==='p1')tags.push('👑 HOST');if(mine)tags.push('YOU');if(!mine&&k!=='p1')tags.push(copList.includes(k)?'🚓 COP':p?'PLAYER':ai?'🤖 BOT':'WAITING…');
+    if(net.teams)tags.push(TEAMC[teamOf(k)].e+' '+TEAMC[teamOf(k)].n);
+    if((mine||k==='p1')&&copList.includes(k))tags.push('🚓 COP');
+    sm.textContent=tags.join(' · ');nm.append(n,sm);row.append(av,nm);
+    if(host&&p&&k!=='p1'){
+      const b=document.createElement('button'),arm=net.kickArm===k;
+      b.className='kick'+(arm?' arm':'');b.textContent=arm?'SURE?':'✕ KICK';b.setAttribute('aria-label','Kick '+cleanName(p.name,k));
+      b.onclick=()=>kickTap(k);row.appendChild(b);
+    }
+    box.appendChild(row);
   }
 }
+function drawCfg(){
+  const box=$('cfg');box.textContent='';
+  const c=net.role==='host'?cfgNow():net.others.p1&&net.others.p1.cfg;
+  if(!c||!TRACKS[c.t])return;
+  const tr=TRACKS[c.t],l=clamp(+c.l||1,1,5),km=((tr.lap||(l>1?LAPLEN:tr.len))*l/1000).toFixed(1);
+  for(const t of ['🏁 '+tr.name,`🔁 ${l} lap${l>1?'s':''} · ${km} km`,c.r?'🌧️ Monsoon':'☀️ Sunny',c.cp?'🚓 '+c.cp+' cop'+(c.cp>1?'s':'')+' vs racers':c.tm?'🔴🔵 Teams':'👤 Free for all',c.ai?'🤖 AI fill':'🤖 No AI',c.lk?'🔒 Locked':'🔓 Open']){
+    const e=document.createElement('span');e.textContent=t;box.appendChild(e);
+  }
+}
+/* host only: tap KICK, then tap SURE? within 2.5 s. The player's token goes on a list the host publishes. */
+function kickTap(k){
+  if(net.role!=='host'||!net.others[k])return;
+  if(net.kickArm===k)return kickSeat(k);
+  net.kickArm=k;net.sig='';clearTimeout(net.kickT);net.kickT=setTimeout(()=>{net.kickArm=null;net.sig='';drawRoster()},4000);drawRoster();
+}
+function kickSeat(k){
+  const p=net.others[k];clearTimeout(net.kickT);net.kickArm=null;if(!p)return;
+  if(p.tok&&!net.kicked.includes(p.tok))net.kicked=net.kicked.concat(p.tok).slice(-24);
+  const nm=cleanName(p.name,k);delete net.others[k];
+  if(net.kind==='firebase'&&net.ref)net.ref.child(k).remove().catch(()=>{});
+  netSend({});drawRoster();drawCfg();tone(220,.18,'sawtooth',.07,70);
+  $('startBtn').disabled=!Object.keys(net.others).length;
+  $('lobbyMsg').textContent=nm+' was removed from the room.';
+}
+function lobbyRefresh(){net.sig='';if(net.role==='host'&&state==='menu')netSend({});drawRoster();drawCfg()}
 function onRoom(map){
+  if(!net.role)return;
+  if(net.role==='host'&&net.kicked.length)for(const k in map)if(map[k]&&net.kicked.includes(map[k].tok))delete map[k];
+  const hp=map.p1;
+  if(net.role==='guest'&&hp&&Array.isArray(hp.kicked)&&hp.kicked.includes(net.tok)){
+    toMenu();show('online');$('netMsg').textContent='The host removed you from the room.';tone(220,.18,'sawtooth',.07,70);return;
+  }
   net.others=map;
   const friends=Object.keys(map).length,host=net.role==='host';
+  if(state==='menu'&&friends>net.prevN)tone(660,.07,'square',.05,900);
+  net.prevN=friends;
   if(state==='menu'){
-    drawRoster();
-    $('startBtn').hidden=$('aiBtn').hidden=$('teamBtn').hidden=$('lapBtn').hidden=!host;
+    const sig=JSON.stringify([Object.keys(map).map(k=>[k,map[k].name]),host?cfgNow():hp&&hp.cfg,net.seat,net.kickArm]);
+    if(sig!==net.sig){net.sig=sig;drawRoster();drawCfg()}
+    $('startBtn').hidden=$('hostCtl').hidden=!host;
+    const cn=curCops().map(k=>k===net.seat?'you':cleanName((net.others[k]||{}).name,k));
     $('startBtn').disabled=!(host&&friends);
     const g=map.p1&&map.p1.go;
     $('lobbyMsg').textContent=host?(friends?`${friends+1} players ready. Press START when everyone is in.`:'Share the code. Waiting for friends…')
       :!net.seat?'Joining…':!map.p1?'Looking for the host…':g&&g.grid&&!g.grid[net.seat]?'Race in progress. You are in the next one.':'Connected. Waiting for the host to start…';
+    if(cn.length)$('lobbyMsg').textContent+=' 🚓 Cop: '+cn.join(' & ')+'.';
   }
   const go=net.role==='guest'&&map.p1&&map.p1.go;
   if(go&&go.id!==net.seenGo&&TRACKS[go.track]&&net.seat&&go.grid&&go.grid[net.seat]){
     net.seenGo=net.go=go.id;
-    startRace({mode:'online',track:go.track,seed:go.seed>>>0,grid:go.grid,ai:Object.values(go.ai||{}),looks:go.looks,rain:!!go.rain,teams:!!go.teams,laps:clamp(+go.laps||1,1,5)});
+    startRace({mode:'online',track:go.track,seed:go.seed>>>0,grid:go.grid,ai:Object.values(go.ai||{}),looks:go.looks,rain:!!go.rain,teams:!!go.teams,laps:clamp(+go.laps||1,1,5),cops:Array.isArray(go.cops)?go.cops.filter(k=>SEATS.includes(k)):[],rnd:+go.rnd||0});
   }
 }
 function hostStart(){
-  const grid={p1:net.name};
+  const grid={p1:net.name};net.score=net.score||{};
   for(const k of SEATS.slice(1))if(net.others[k])grid[k]=cleanName(net.others[k].name,k);
   const ai=net.fillAI?SEATS.filter(k=>!grid[k]).slice(0,aiCount(Object.keys(grid).length)):[];
+  const cl=net.copN?curCops():[],rnd=++net.round; /* cops are picked for the round that is starting */
   net.go=1+((Math.random()*1e9)>>>0);const sd=(Math.random()*1e9)>>>0;
   const looks={p1:style};
   for(const k of SEATS.slice(1))if(grid[k]&&goodStyle(net.others[k].look))looks[k]=net.others[k].look;
-  net.goData={id:net.go,track:trackIdx,seed:sd,grid,ai,looks,rain:rain?1:0,teams:net.teams?1:0,laps:net.laps||1};
+  net.goData={id:net.go,track:trackIdx,seed:sd,grid,ai,looks,rain:rain?1:0,teams:net.teams&&!cl.length?1:0,laps:net.laps||1,cops:cl,rnd};
   netSend({go:net.goData});
-  startRace({mode:'online',track:trackIdx,seed:sd,grid,ai,looks,rain,teams:net.teams,laps:net.laps||1});
+  startRace({mode:'online',track:trackIdx,seed:sd,grid,ai,looks,rain,teams:net.teams&&!cl.length,laps:net.laps||1,cops:cl,rnd});
 }
 
-const pack=r=>[+r.s.toFixed(1),+r.x.toFixed(2),+r.v.toFixed(1),Math.round(r.hp),+r.lean.toFixed(2),+r.crash.toFixed(1),r.weapon,+r.fin.toFixed(2),r.act,r.actSide,r.seq||0,r.boost?1:0,r.kind||'hit',+(r.jy||0).toFixed(1),(r.wheel?1:0)+(r.trick?2:0)];
+const pack=r=>[+r.s.toFixed(1),+r.x.toFixed(2),+r.v.toFixed(1),Math.round(r.hp),+r.lean.toFixed(2),+r.crash.toFixed(1),r.weapon,+r.fin.toFixed(2),r.act,r.actSide,r.seq||0,r.boost?1:0,r.kind||'hit',+(r.jy||0).toFixed(1),(r.wheel?1:0)+(r.trick?2:0)+(r.busted?4:0),r.by||0];
 function unpack(o,a){
   o.seen=performance.now();o.gone=false;
   o.v=+a[2]||0;o.ts=(+a[0]||0)+o.v*.08;o.tx=+a[1]||0;o.hp=+a[3]||0;o.lean=+a[4]||0;
@@ -2640,6 +2947,7 @@ function unpack(o,a){
   if(a[10]!==o.q){o.q=a[10];o.act=a[8];o.actSide=a[9];o.actT=a[8]==='special'?.6:.32;if(o.act==='special'&&o.q)specialFx(o)}
   o.boost=!!a[11];
   const jy=clamp(+a[13]||0,0,6);o.jv=(jy-o.jy)*10;o.jy=jy;o.wheel=!!(a[14]&1);o.trick=!!(a[14]&2);
+  if((a[14]&4)&&!o.busted){o.busted=true;o.by=+a[15]||0;if(state==='race'&&me&&!me.police)flash('🚓 '+o.name+' ARRESTED!',1.1)}
 }
 function syncOnline(dt){
   const byId={};for(const r of riders)byId[r.id]=r;
@@ -2653,6 +2961,8 @@ function syncOnline(dt){
       if(!(h.n>(net.hitSeen[seat]||0)))continue;
       net.hitSeen[seat]=h.n;
       const t=byId[h.to];if(!t||t.remote)continue;
+      if(h.a){bust(t,+h.a||0);continue}
+      if(h.sr){t.slowT=3;if(t===me){flash('🚨 SIREN! SLOWED',1);tone(520,.5,'square',.12,300)}continue}
       let dmg=clamp(+h.d||0,0,35);if(t!==me&&t.weapon==='umbrella')dmg*=.6;
       if(h.w)t.weapon='';
       damage(t,dmg,clamp(+h.k||0,-14,14));impact(t,t.crash>0,false);
@@ -2691,6 +3001,7 @@ function enterLobby(role,code){
   audio();
   net.name=$('nameIn').value.trim().slice(0,10)||'Rider '+(10+((Math.random()*89)|0));store.set('mp-name',net.name);
   net.role=role;net.code=code;net.seat=role==='host'?'p1':null;net.others={};net.seenGo=0;net.goData=null;
+  net.round=0;net.copOff=(Math.random()*8)|0;net.score={};net.scored=false;showCop();net.sig='';net.tok=Math.random().toString(36).slice(2,9);net.kicked=[];net.kickArm=null;net.locked=false;net.prevN=0;showLock();$('copyBtn').textContent='📋 COPY CODE';
   net.laps=TRACKS[trackIdx].laps||1;showLaps();
   $('codeOut').textContent=code;show('lobby');onRoom({});
   if(net.kind==='claude'){if(role==='host')netSend({});readClaude()}
@@ -2808,6 +3119,15 @@ function drawHow(kind){
   $('howSwap').textContent=kind==='touch'?'SHOW KEYBOARD KEYS':'SHOW PHONE BUTTONS';
 }
 $('howBtn').onclick=()=>{drawHow(touch?'touch':'keys');show('how')};
+function showCtl(){
+  $('padSizeBtn').textContent='🎮 BUTTON SIZE: '+['SMALL','MEDIUM','LARGE'][padSize];
+  $('handBtn').textContent='✋ BUTTONS: '+(lefty?'LEFT-HANDED':'RIGHT-HANDED');
+  $('slideBtn').textContent='👆 STEER: '+(slideSteer?'SLIDE FINGER':'ARROW BUTTONS');
+}
+$('padSizeBtn').onclick=()=>{padSize=(padSize+1)%3;store.set('mp-padsz',padSize);showCtl();layoutPads()};
+$('handBtn').onclick=()=>{lefty=!lefty;store.set('mp-lefty',lefty?'1':'0');showCtl();layoutPads()};
+$('slideBtn').onclick=()=>{slideSteer=!slideSteer;store.set('mp-slide',slideSteer?'1':'0');showCtl();layoutPads()};
+showCtl();layoutPads();
 $('howSwap').onclick=()=>drawHow(howKind==='touch'?'keys':'touch');
 $('howDone').onclick=()=>show('menu');
 function toMenu(){spec=null;$('specBar').classList.remove('on');state='menu';clearRiders();leaveNet();$('hud').classList.remove('on');$('flash').textContent='';if(engGain)engGain.gain.value=0;pickTrack(trackIdx);show('menu')}
@@ -2819,10 +3139,23 @@ $('backBtn').onclick=()=>show('menu');
 $('hostBtn').onclick=()=>enterLobby('host',Array.from({length:4},()=>ABC[(Math.random()*ABC.length)|0]).join(''));
 $('joinBtn').onclick=()=>{const c=$('codeIn').value.trim().toUpperCase();if(c.length===4)enterLobby('guest',c);else $('netMsg').textContent='Type the 4-letter room code first.'};
 $('startBtn').onclick=hostStart;
-$('teamBtn').onclick=()=>{net.teams=!net.teams;$('teamBtn').textContent='TEAMS RED vs BLUE: '+(net.teams?'ON':'OFF');drawRoster()};
-function showLaps(){$('lapBtn').textContent=`LAPS: ${net.laps} · ${TRACKS[trackIdx].name} · ${((TRACKS[trackIdx].lap||(net.laps>1?LAPLEN:TRACKS[trackIdx].len))*net.laps/1000).toFixed(1)} km`}
-$('lapBtn').onclick=()=>{net.laps=net.laps===1?3:net.laps===3?5:1;showLaps()};
-$('aiBtn').onclick=()=>{net.fillAI=!net.fillAI;$('aiBtn').textContent='AI RIDERS: '+(net.fillAI?'ON':'OFF');drawRoster()};
+function showTeams(){$('teamBtn').textContent='🔴🔵 TEAMS: '+(net.teams?'ON':'OFF')}
+function showCop(){$('copModeBtn').textContent='🚓 COP MODE: '+['OFF','1 COP vs RACERS','2 COPS vs RACERS'][net.copN]}
+$('teamBtn').onclick=()=>{net.teams=!net.teams;if(net.teams)net.copN=0;showTeams();showCop();lobbyRefresh()};
+$('copModeBtn').onclick=()=>{net.copN=(net.copN+1)%3;if(net.copN)net.teams=false;showTeams();showCop();lobbyRefresh()};
+function showLock(){$('lockBtn').textContent=net.locked?'🔒 ROOM: LOCKED':'🔓 ROOM: OPEN'}
+$('lockBtn').onclick=()=>{net.locked=!net.locked;showLock();lobbyRefresh()};
+$('copyBtn').onclick=async()=>{
+  try{await navigator.clipboard.writeText(net.code);$('copyBtn').textContent='✅ COPIED'}catch(e){$('copyBtn').textContent='CODE: '+net.code}
+  setTimeout(()=>{$('copyBtn').textContent='📋 COPY CODE'},1800);
+};
+$('shareBtn').onclick=async()=>{
+  const text=`Join my Maru Paara race! Room code: ${net.code}`;
+  try{if(navigator.share)await navigator.share({title:'Maru Paara 3D',text,url:location.href});else{await navigator.clipboard.writeText(text+' '+location.href);$('shareBtn').textContent='✅ COPIED';setTimeout(()=>{$('shareBtn').textContent='🔗 INVITE'},1800)}}catch(e){}
+};
+function showLaps(){$('lapBtn').textContent='🔁 LAPS: '+net.laps}
+$('lapBtn').onclick=()=>{net.laps=net.laps===1?3:net.laps===3?5:1;showLaps();lobbyRefresh()};
+$('aiBtn').onclick=()=>{net.fillAI=!net.fillAI;$('aiBtn').textContent='🤖 AI RIDERS: '+(net.fillAI?'ON':'OFF');lobbyRefresh()};
 $('nameIn').value=store.get('mp-name')||'';
 $('leaveBtn').onclick=toMenu;
 $('menuBtn').onclick=toMenu;
@@ -2843,7 +3176,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__mp={get T(){return T},get spec(){return spec},get nightK(){return nightK},view(s,x,y,ts,tx,ty){for(const c of chunks)c.g.visible=true;for(const t of train)t.m.visible=true;camera.position.set(cx(s)+x,cy(s)+y,-s);camera.lookAt(cx(ts)+tx,cy(ts)+ty,-ts);renderer.render(scene,camera)},get bridge(){return bridge},net,get monkeys(){return monkeys},get train(){return train},useSpecial,honk,get mode(){return mode},get teams(){return teams},get ko(){return ko},get ramps(){return ramps},get traffic(){return traffic},get nuts(){return nuts},get arrests(){return arrests},get wet(){return wet},sendHit,taunt,attack,throwNut,crash,clearCrashFx,get police(){return police},get me(){return me},get state(){return state},get riders(){return riders},keys};
+window.__mp={get T(){return T},get spec(){return spec},get nightK(){return nightK},view(s,x,y,ts,tx,ty){for(const c of chunks)c.g.visible=true;for(const t of train)t.m.visible=true;camera.position.set(cx(s)+x,cy(s)+y,-s);camera.lookAt(cx(ts)+tx,cy(ts)+ty,-ts);renderer.render(scene,camera)},get bridge(){return bridge},net,get monkeys(){return monkeys},get train(){return train},useSpecial,honk,get mode(){return mode},get teams(){return teams},get ko(){return ko},get ramps(){return ramps},get traffic(){return traffic},get nuts(){return nuts},get arrests(){return arrests},get copRound(){return copRound},get gates(){return gates},get copRnd(){return copRnd},get wet(){return wet},sendHit,taunt,attack,throwNut,crash,clearCrashFx,get police(){return police},get me(){return me},get state(){return state},get riders(){return riders},keys};
 })();
 </script>
 </body>
