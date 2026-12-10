@@ -277,6 +277,8 @@ input{font:inherit;font-size:22px;font-weight:800;text-align:center;text-transfo
   .hub{--pad:8px}.hside{gap:6px}.hside button{padding:7px 10px}#soloBtn{font-size:24px;padding:8px}
 }
 #stage{display:flex;align-items:flex-end;justify-content:center}
+#stage{position:relative}
+#menu #menuMusic{position:absolute;top:4px;right:4px;z-index:6;min-width:0;padding:7px 12px;font-size:16px;background:#000a;color:#fff;border:2px solid #fff6}
 #menu #rainBtn{min-width:0;padding:7px 16px;font-size:13px;background:#000a;color:#fff;border:2px solid #fff6}
 #comm{position:absolute;left:50%;top:84px;transform:translateX(-50%);max-width:min(92vw,560px);padding:5px 14px;border-radius:18px;background:#000b;border:1px solid #ffffff30;font-size:14px;font-style:italic;color:#fff;opacity:0;transition:opacity .25s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:none}
 #comm.on{opacity:1}
@@ -304,7 +306,7 @@ input{font:inherit;font-size:22px;font-weight:800;text-align:center;text-transfo
 </style>
 <div id="menu" class="screen on hub">
   <div class="hhead"><h1>MARU PAARA</h1><div class="sub">මරු පාර · 3D bike combat racing</div></div>
-  <div class="stage" id="stage"><button id="rainBtn"></button></div>
+  <div class="stage" id="stage"><button id="rainBtn"></button><button id="menuMusic">🎵</button></div>
   <div class="hside">
     <div class="cards" id="trackRow"></div>
     <button id="soloBtn">🏁 RACE<small>against 5 rivals</small></button>
@@ -1402,7 +1404,30 @@ function horn(type){
 const CHORDS=[[130.8,[261.6,329.6,392]],[174.6,[261.6,349.2,440]],[196,[293.7,392,493.9]],[130.8,[261.6,329.6,392]]];
 const LEAD=[659,0,784,880,784,659, 698,0,880,1047,880,698, 784,0,988,880,784,587, 659,784,659,523,0,0,
             784,0,784,880,988,1047, 880,0,698,880,0,698, 587,659,784,988,880,784, 523,0,659,523,0,0];
+/* original slow menu theme: A minor, F, C, G with a soft lead */
+const MCH=[[110,[220,261.6,329.6]],[87.3,[174.6,220,261.6]],[130.8,[261.6,329.6,392]],[98,[196,246.9,293.7]]];
+const MLEAD=[659,0,0,587,523,0,587,0, 523,0,440,0,0,0,0,0, 523,0,659,0,784,0,659,587, 587,0,0,0,494,0,0,0,
+             659,0,0,587,523,0,587,659, 698,0,659,0,523,0,440,0, 523,0,587,0,659,0,523,0, 494,0,523,0,587,0,0,0];
+let mBeat=0,mNext=0,menuVol=0;
+function menuMusic(){
+  const on=musicOn&&(state==='menu'||state==='end');
+  menuVol+=(on?1:0-menuVol)*(on?.05:1);if(!on){menuVol=0;mNext=0;return}
+  if(mNext<ac.currentTime)mNext=ac.currentTime+.05;
+  while(mNext<ac.currentTime+.3){
+    const t=mNext,i=mBeat%16,[bass,ch]=MCH[Math.floor(mBeat/16)%4],v=Math.min(1,menuVol);
+    if(i===0||i===8)note(bass/2,t,1.1,'triangle',.18*v);
+    if(i===6||i===14)note(bass/2,t,.3,'triangle',.1*v);
+    if(i===0)for(const f of ch)note(f,t,2.2,'sine',.035*v);
+    if(i%4===2)for(const f of ch)note(f*2,t,.12,'triangle',.012*v);
+    if(i===4||i===12){note(140,t,.12,'sine',.18*v,60);hiss(t,.08,1800,.06*v)}
+    if(i===0||i===10)note(70,t,.2,'sine',.28*v,40);
+    if(i%2)hiss(t,.03,8000,.025*v,'highpass');
+    const m=MLEAD[mBeat%MLEAD.length];if(m){note(m,t,.42,'triangle',.06*v);note(m*2,t+.01,.3,'sine',.012*v)}
+    mBeat++;mNext+=.16;
+  }
+}
 function music(){
+  if(ac&&!muted)menuMusic();
   if(!ac||muted||!musicOn||(state!=='race'&&state!=='count')){nextT=0;return}
   if(nextT<ac.currentTime)nextT=ac.currentTime+.05;
   while(nextT<ac.currentTime+.25){
@@ -1429,7 +1454,13 @@ for(const [id,k] of [['bL','l'],['bR','r'],['bP','punch'],['bK','kick'],['bN','n
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('pointerleave',up);
 }
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';if(master)master.gain.value=muted?0:1};
-$('music').onclick=()=>{musicOn=!musicOn;$('music').style.opacity=musicOn?1:.4};
+function setMusic(on){musicOn=on;store.set('mp-music',on?'1':'0');for(const id of ['music','menuMusic'])$(id).style.opacity=on?1:.4;$('menuMusic').textContent=on?'🎵':'🔇'}
+$('music').onclick=()=>setMusic(!musicOn);
+setMusic(store.get('mp-music')!=='0');
+$('menuMusic').onclick=e=>{e.stopPropagation();audio();setMusic(!musicOn)};
+/* browsers only allow sound after a tap, so the menu music starts on the first one after the intro */
+const wake=()=>{const i=document.getElementById('intro');if(i&&getComputedStyle(i).display!=='none'&&!i.classList.contains('out'))return;audio()};
+addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
 
 /* ---------- game state ---------- */
 let state='menu',mode='solo',me=null,riders=[],police=null,raceT=0,count=0,shake=0,flashT=0,seed=1,finishOrder=0,endDelay=0,policeCalled=false,arrests=0,fines=0,ko=null,teams=false,copDone=false,trainHonk=0,lastRank=-1,halfSaid=false,commT=0,commCool=0,hornCool=0;
