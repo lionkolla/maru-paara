@@ -386,14 +386,19 @@ button.mini{min-width:0;padding:6px 14px;font-size:12px;border-radius:999px;back
     <div class="lbBtns"><button class="mini" id="copyBtn">📋 COPY CODE</button><button class="mini" id="shareBtn">🔗 INVITE</button></div>
   </div>
   <div class="chips" id="cfg"></div>
+  <div class="cards" id="lobbyTracks"></div>
   <div id="roster"></div>
+  <div class="sub" id="copHint" hidden>👆 Tap a player to make them the cop</div>
   <div class="sub" id="lobbyMsg">Waiting for friends…</div>
   <div class="ctl" id="hostCtl">
     <button class="alt" id="aiBtn">🤖 AI RIDERS: ON</button>
     <button class="alt" id="teamBtn">🔴🔵 TEAMS: OFF</button>
     <button class="alt" id="lapBtn">🔁 LAPS: 1</button>
     <button class="alt" id="lockBtn">🔓 ROOM: OPEN</button>
+    <button class="alt" id="rainLobbyBtn">☀️ WEATHER: SUNNY</button>
+    <button class="alt" id="mapModeBtn">🗺️ MAPS: FIXED</button>
     <button class="alt" id="copModeBtn">🚓 COP MODE: OFF</button>
+    <button class="alt" id="copPickBtn">🚓 COP IS CHOSEN BY: ROTATION</button>
   </div>
   <button id="startBtn" disabled>START RACE</button>
   <button class="alt" id="leaveBtn">LEAVE ROOM</button>
@@ -450,7 +455,14 @@ button.mini{min-width:0;padding:6px 14px;font-size:12px;border-radius:999px;back
 #copBar{width:150px;height:9px;margin:4px auto 0;background:#0008;border:1px solid #fff6;border-radius:6px;overflow:hidden}
 #copBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd54a,#ff3b30)}
 #sirenFx{position:absolute;inset:0;pointer-events:none;transition:box-shadow .08s}
-#copModeBtn{grid-column:1/-1}
+#copModeBtn,#copPickBtn{grid-column:1/-1}
+#lobby>*{flex-shrink:0}
+#lobbyTracks{width:min(94vw,440px);grid-auto-columns:104px}
+#lobbyTracks button{position:relative;padding:0;overflow:hidden;background:#000;color:#fff;border:3px solid transparent;opacity:.6;line-height:0;min-width:0;scroll-snap-align:start}
+#lobbyTracks button.sel{border-color:#fff;opacity:1;box-shadow:0 0 14px #ffb300}
+#lobbyTracks.ro button{cursor:default}
+#roster .seat.tap{cursor:pointer}
+#roster .seat.cop{box-shadow:inset 0 0 0 2px #4aa3ff;background:#0a1a33dd}
 #ctlRow{width:min(94vw,640px)}#ctlRow button{min-width:0;flex:1 1 150px}
 </style>
 <style>
@@ -2097,7 +2109,7 @@ function showCopResults(){
   const sweep=n>0&&bus.length===n,byCop=c=>bus.filter(r=>r.by===+String(c.id).slice(1)).length;
   for(const c of cops)pts[c.id]=byCop(c)*3+(sweep?2:0);
   const done=riders.every(r=>r.gone||r.fin||r.busted);
-  if(done&&!net.scored){net.scored=true;for(const id in pts)net.score[id]=(net.score[id]||0)+pts[id]}
+  if(done&&!net.scored){net.scored=true;for(const id in pts)net.score[id]=(net.score[id]||0)+pts[id];net.lastBusted=bus.filter(r=>!r.bot).sort((a,b)=>b.fin-a.fin).map(r=>r.id)}
   const add=(r,left,right)=>{
     const row=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');
     row.style.borderLeftColor=r.css;a.textContent=left;b.textContent=right+(done?`  +${pts[r.id]||0} · Σ${net.score[r.id]||0}`:'');row.append(a,b);box.appendChild(row);
@@ -2756,7 +2768,7 @@ function showResults(){
 /* ---------- online, up to 8 seats: Claude room on Claude, Firebase when self-hosted ----------
    Seat p1 is the host. Each player writes only their own seat. The host also drives the AI riders. */
 const net={kind:null,room:null,db:null,ref:null,mine:null,role:null,seat:null,code:'',name:'',fillAI:true,ready:false,acc:0,
-  copN:0,copOff:0,round:0,score:{},scored:false,tok:'',kicked:[],kickArm:null,kickT:0,locked:false,prevN:0,others:{},stN:{},sendN:0,go:0,seenGo:0,goData:null,packet:null,hitN:0,hits:[],thN:0,ths:[],hitSeen:{},thSeen:{},tnSeen:{}};
+  copN:0,copMode:0,copSet:[],lastBusted:[],mapMode:0,copOff:0,round:0,score:{},scored:false,tok:'',kicked:[],kickArm:null,kickT:0,locked:false,prevN:0,others:{},stN:{},sendN:0,go:0,seenGo:0,goData:null,packet:null,hitN:0,hits:[],thN:0,ths:[],hitSeen:{},thSeen:{},tnSeen:{}};
 async function netInit(){
   if(net.ready){netStatus(true);return}
   netStatus(false,'Connecting…');
@@ -2783,13 +2795,18 @@ function netStatus(ok,msg){
   $('hostBtn').disabled=$('joinBtn').disabled=!ok;
   $('netMsg').textContent=ok?'One player creates a room. Up to 3 friends join with the 4-letter code.':msg;
 }
-const cfgNow=()=>({t:trackIdx,l:net.laps||1,tm:net.teams?1:0,ai:net.fillAI?1:0,lk:net.locked?1:0,r:rain?1:0,cp:net.copN,cs:net.copN?curCops():undefined});
+const cfgNow=()=>({t:trackIdx,l:net.laps||1,tm:net.teams?1:0,ai:net.fillAI?1:0,lk:net.locked?1:0,r:rain?1:0,cp:net.copN,cm:net.copMode,mm:net.mapMode,cs:net.copN?curCops():undefined});
 /* who is the cop? the job rotates every round, in seat order */
 function curCops(){
   if(net.role==='host'){
     if(!net.copN)return[];
     const ids=SEATS.filter(k=>k===net.seat||net.others[k]),n=Math.min(net.copN,ids.length-1),out=[];
-    for(let i=0;i<n;i++)out.push(ids[(net.copOff+net.round*n+i)%ids.length]);
+    const add=k=>{if(k&&ids.includes(k)&&!out.includes(k)&&out.length<n)out.push(k)};
+    const m=net.copMode;
+    if(m===1)net.copSet.forEach(add);                                  /* host tapped seats */
+    else if(m===2)net.lastBusted.forEach(add);                         /* whoever was arrested last round */
+    else if(m===3&&Object.keys(net.score).length)ids.slice().sort((a,b)=>(net.score[b]||0)-(net.score[a]||0)).forEach(add); /* top of the table */
+    for(let i=0;out.length<n&&i<ids.length*2;i++)add(ids[(net.copOff+net.round*n+i)%ids.length]); /* rotation fills the rest */
     return out;
   }
   const c=net.others.p1&&net.others.p1.cfg;return c&&Array.isArray(c.cs)?c.cs.filter(k=>SEATS.includes(k)):[];
@@ -2857,7 +2874,8 @@ function drawRoster(){
   for(const k of SEATS){
     const p=net.others[k],mine=k===net.seat,ai=!mine&&!p&&bots-->0;
     const row=document.createElement('div'),av=document.createElement('i'),nm=document.createElement('b'),n=document.createElement('span'),sm=document.createElement('small');
-    row.className='seat'+(mine?' me':'')+(!mine&&!p&&!ai?' empty':'');
+    row.className='seat'+(mine?' me':'')+(!mine&&!p&&!ai?' empty':'')+(copList.includes(k)?' cop':'')+(host&&net.copN&&(p||mine)?' tap':'');
+    if(host&&net.copN&&(p||mine))row.onclick=()=>tapCop(k);
     av.className='av';nm.className='nm';row.style.borderLeftColor=LOOK[k].css;av.style.background=LOOK[k].css;av.textContent=k[1];
     n.className='n';n.textContent=mine?net.name:p?cleanName(p.name,k):ai?'AI rider':'Empty seat';
     const tags=[];if(k==='p1')tags.push('👑 HOST');if(mine)tags.push('YOU');if(!mine&&k!=='p1')tags.push(copList.includes(k)?'🚓 COP':p?'PLAYER':ai?'🤖 BOT':'WAITING…');
@@ -2867,7 +2885,7 @@ function drawRoster(){
     if(host&&p&&k!=='p1'){
       const b=document.createElement('button'),arm=net.kickArm===k;
       b.className='kick'+(arm?' arm':'');b.textContent=arm?'SURE?':'✕ KICK';b.setAttribute('aria-label','Kick '+cleanName(p.name,k));
-      b.onclick=()=>kickTap(k);row.appendChild(b);
+      b.onclick=e=>{e.stopPropagation();kickTap(k)};row.appendChild(b);
     }
     box.appendChild(row);
   }
@@ -2877,7 +2895,8 @@ function drawCfg(){
   const c=net.role==='host'?cfgNow():net.others.p1&&net.others.p1.cfg;
   if(!c||!TRACKS[c.t])return;
   const tr=TRACKS[c.t],l=clamp(+c.l||1,1,5),km=((tr.lap||(l>1?LAPLEN:tr.len))*l/1000).toFixed(1);
-  for(const t of ['🏁 '+tr.name,`🔁 ${l} lap${l>1?'s':''} · ${km} km`,c.r?'🌧️ Monsoon':'☀️ Sunny',c.cp?'🚓 '+c.cp+' cop'+(c.cp>1?'s':'')+' vs racers':c.tm?'🔴🔵 Teams':'👤 Free for all',c.ai?'🤖 AI fill':'🤖 No AI',c.lk?'🔒 Locked':'🔓 Open']){
+  [...$('lobbyTracks').children].forEach((b,j)=>b.classList.toggle('sel',j===c.t));
+  for(const t of ['🏁 '+tr.name+(c.mm===1?' · rotating':c.mm===2?' · random':''),`🔁 ${l} lap${l>1?'s':''} · ${km} km`,c.r?'🌧️ Monsoon':'☀️ Sunny',c.cp?'🚓 '+c.cp+' cop'+(c.cp>1?'s':'')+['',' · picked by host',' · last arrested',' · top score'][c.cm||0]:c.tm?'🔴🔵 Teams':'👤 Free for all',c.ai?'🤖 AI fill':'🤖 No AI',c.lk?'🔒 Locked':'🔓 Open']){
     const e=document.createElement('span');e.textContent=t;box.appendChild(e);
   }
 }
@@ -2886,6 +2905,14 @@ function kickTap(k){
   if(net.role!=='host'||!net.others[k])return;
   if(net.kickArm===k)return kickSeat(k);
   net.kickArm=k;net.sig='';clearTimeout(net.kickT);net.kickT=setTimeout(()=>{net.kickArm=null;net.sig='';drawRoster()},4000);drawRoster();
+}
+function tapCop(k){ /* host: make this player the cop; with 2 cops the older pick drops off */
+  if(net.role!=='host'||!net.copN)return;
+  if(Object.keys(net.others).length<1)return;
+  let set=curCops();
+  if(set.includes(k)&&net.copMode===1&&net.copSet.includes(k))return;
+  set=set.filter(x=>x!==k);set.push(k);if(set.length>net.copN)set=set.slice(-net.copN);
+  net.copSet=set;net.copMode=1;showCopPick();lobbyRefresh();tone(520,.08,'square',.06,780);
 }
 function kickSeat(k){
   const p=net.others[k];clearTimeout(net.kickT);net.kickArm=null;if(!p)return;
@@ -2910,7 +2937,7 @@ function onRoom(map){
   net.prevN=friends;
   if(state==='menu'){
     const sig=JSON.stringify([Object.keys(map).map(k=>[k,map[k].name]),host?cfgNow():hp&&hp.cfg,net.seat,net.kickArm]);
-    if(sig!==net.sig){net.sig=sig;drawRoster();drawCfg()}
+    if(sig!==net.sig){net.sig=sig;drawRoster();drawCfg();const sel=$('lobbyTracks').querySelector('.sel');if(sel&&sel.scrollIntoView)sel.scrollIntoView({block:'nearest',inline:'nearest'})}
     $('startBtn').hidden=$('hostCtl').hidden=!host;
     const cn=curCops().map(k=>k===net.seat?'you':cleanName((net.others[k]||{}).name,k));
     $('startBtn').disabled=!(host&&friends);
@@ -2926,6 +2953,8 @@ function onRoom(map){
   }
 }
 function hostStart(){
+  if(net.round>0&&net.mapMode===1)trackIdx=(trackIdx+1)%TRACKS.length; /* the next map for the next round */
+  else if(net.round>0&&net.mapMode===2&&TRACKS.length>1){let t;do t=(Math.random()*TRACKS.length)|0;while(t===trackIdx);trackIdx=t}
   const grid={p1:net.name};net.score=net.score||{};
   for(const k of SEATS.slice(1))if(net.others[k])grid[k]=cleanName(net.others[k].name,k);
   const ai=net.fillAI?SEATS.filter(k=>!grid[k]).slice(0,aiCount(Object.keys(grid).length)):[];
@@ -3001,7 +3030,7 @@ function enterLobby(role,code){
   audio();
   net.name=$('nameIn').value.trim().slice(0,10)||'Rider '+(10+((Math.random()*89)|0));store.set('mp-name',net.name);
   net.role=role;net.code=code;net.seat=role==='host'?'p1':null;net.others={};net.seenGo=0;net.goData=null;
-  net.round=0;net.copOff=(Math.random()*8)|0;net.score={};net.scored=false;showCop();net.sig='';net.tok=Math.random().toString(36).slice(2,9);net.kicked=[];net.kickArm=null;net.locked=false;net.prevN=0;showLock();$('copyBtn').textContent='📋 COPY CODE';
+  net.round=0;net.copOff=(Math.random()*8)|0;net.score={};net.scored=false;net.copSet=[];net.lastBusted=[];showCop();showCopPick();showMaps();showRainLobby();$('lobbyTracks').classList.toggle('ro',role!=='host');net.sig='';net.tok=Math.random().toString(36).slice(2,9);net.kicked=[];net.kickArm=null;net.locked=false;net.prevN=0;showLock();$('copyBtn').textContent='📋 COPY CODE';
   net.laps=TRACKS[trackIdx].laps||1;showLaps();
   $('codeOut').textContent=code;show('lobby');onRoom({});
   if(net.kind==='claude'){if(role==='host')netSend({});readClaude()}
@@ -3140,7 +3169,22 @@ $('hostBtn').onclick=()=>enterLobby('host',Array.from({length:4},()=>ABC[(Math.r
 $('joinBtn').onclick=()=>{const c=$('codeIn').value.trim().toUpperCase();if(c.length===4)enterLobby('guest',c);else $('netMsg').textContent='Type the 4-letter room code first.'};
 $('startBtn').onclick=hostStart;
 function showTeams(){$('teamBtn').textContent='🔴🔵 TEAMS: '+(net.teams?'ON':'OFF')}
-function showCop(){$('copModeBtn').textContent='🚓 COP MODE: '+['OFF','1 COP vs RACERS','2 COPS vs RACERS'][net.copN]}
+function showCop(){$('copModeBtn').textContent='🚓 COP MODE: '+['OFF','1 COP vs RACERS','2 COPS vs RACERS'][net.copN];$('copPickBtn').hidden=!net.copN||net.role!=='host';$('copHint').hidden=!net.copN||net.role!=='host'}
+function showCopPick(){$('copPickBtn').textContent='🚓 COP IS CHOSEN BY: '+['ROTATION','HOST TAP','LAST ARRESTED','MOST POINTS'][net.copMode]}
+$('copPickBtn').onclick=()=>{net.copMode=(net.copMode+1)%4;showCopPick();lobbyRefresh()};
+function showMaps(){$('mapModeBtn').textContent='🗺️ MAPS: '+['FIXED','ROTATE','RANDOM'][net.mapMode]}
+$('mapModeBtn').onclick=()=>{net.mapMode=(net.mapMode+1)%3;showMaps();lobbyRefresh()};
+function showRainLobby(){$('rainLobbyBtn').textContent=rain?'🌧️ WEATHER: MONSOON':'☀️ WEATHER: SUNNY'}
+$('rainLobbyBtn').onclick=()=>{rain=!rain;store.set('mp-rain',rain?'1':'0');showRain();showRainLobby();pickTrack(trackIdx);lobbyRefresh()};
+TRACKS.forEach((t,i)=>{
+  const b=document.createElement('button'),n=document.createElement('span');n.textContent=t.name;
+  b.append(postcard(t.kind),n);
+  b.onclick=()=>{
+    if(net.role!=='host'||state!=='menu')return;
+    pickTrack(i);net.laps=TRACKS[i].laps||1;showLaps();lobbyRefresh();tone(480,.07,'square',.05,640);
+  };
+  $('lobbyTracks').appendChild(b);
+});
 $('teamBtn').onclick=()=>{net.teams=!net.teams;if(net.teams)net.copN=0;showTeams();showCop();lobbyRefresh()};
 $('copModeBtn').onclick=()=>{net.copN=(net.copN+1)%3;if(net.copN)net.teams=false;showTeams();showCop();lobbyRefresh()};
 function showLock(){$('lockBtn').textContent=net.locked?'🔒 ROOM: LOCKED':'🔓 ROOM: OPEN'}
